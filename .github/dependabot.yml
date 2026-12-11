@@ -1,0 +1,62 @@
+# Weekly version updates, in groups. Security updates skip the cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    # The other public projects install from their own public repositories, each at the commit
+    # last copied out. Only a copy out moves them.
+    ignore:
+      - dependency-name: '@magicians/*'
+      - dependency-name: scriv-tools
+    # Each family bumps as one.
+    groups:
+      vitest:
+        patterns: [vitest, '@vitest/*']
+      nuxt:
+        patterns: [nuxt, '@nuxt/*']
+      vue:
+        patterns: [vue, '@vue/*', vue-*]
+      codemirror:
+        patterns: ['@codemirror/*']
+      tiptap:
+        patterns: ['@tiptap/*']
+      orpc:
+        patterns: ['@orpc/*']
+      pnpm:
+        patterns: ['@pnpm/*']
+      nats-io:
+        patterns: ['@nats-io/*']
+      jsonforms:
+        patterns: ['@jsonforms/*']
+      unovis:
+        patterns: ['@unovis/*']
+      vue-flow:
+        patterns: ['@vue-flow/*']
+      xterm:
+        patterns: ['@xterm/*']
+      modelcontextprotocol:
+        patterns: ['@modelcontextprotocol/*']
+      electric-sql:
+        patterns: ['@electric-sql/*']
+      electron:
+        patterns: [electron, electron-*]
+      graphology:
+        patterns: [graphology, graphology-*]
+      mdast:
+        patterns: [mdast-util-*]
+      micromark:
+        patterns: [micromark-*]
+  # Dependabot moves each action's commit, and keeps the pin to a commit.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      actions:
+        patterns: ['*']

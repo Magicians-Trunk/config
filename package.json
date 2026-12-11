@@ -1,0 +1,126 @@
+{
+  "name": "@magicians/config",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Magicians-Trunk/config.git"
+  },
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.13.1",
+  "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with the SERVICE boundary rule.",
+  "exports": {
+    "./tsconfig.json": "./tsconfig.base.json",
+    "./lint": {
+      "types": "./dist/lint.d.ts",
+      "default": "./dist/lint.js"
+    },
+    "./fmt": {
+      "types": "./dist/fmt.d.ts",
+      "default": "./dist/fmt.js"
+    },
+    "./vitest": {
+      "types": "./dist/vitest.d.ts",
+      "default": "./dist/vitest.js"
+    },
+    "./oxlint-plugin": {
+      "types": "./dist/src/oxlint-plugin.d.ts",
+      "default": "./dist/src/oxlint-plugin.js"
+    },
+    "./product-comparison": {
+      "types": "./dist/src/product-comparison.d.ts",
+      "default": "./dist/src/product-comparison.js"
+    },
+    "./ruff.toml": "./ruff.toml",
+    "./pyrightconfig.json": "./pyrightconfig.json",
+    "./check-tasks": {
+      "types": "./dist/src/check-tasks.d.ts",
+      "default": "./dist/src/check-tasks.js"
+    },
+    "./repository-git": {
+      "types": "./dist/src/repository-git.d.ts",
+      "default": "./dist/src/repository-git.js"
+    }
+  },
+  "files": [
+    "dist",
+    "tsconfig.base.json",
+    "ruff.toml",
+    "pyrightconfig.json",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "exports": {
+      "./tsconfig.json": "./tsconfig.base.json",
+      "./lint": {
+        "types": "./dist/lint.d.ts",
+        "default": "./dist/lint.js"
+      },
+      "./fmt": {
+        "types": "./dist/fmt.d.ts",
+        "default": "./dist/fmt.js"
+      },
+      "./vitest": {
+        "types": "./dist/vitest.d.ts",
+        "default": "./dist/vitest.js"
+      },
+      "./oxlint-plugin": {
+        "types": "./dist/src/oxlint-plugin.d.ts",
+        "default": "./dist/src/oxlint-plugin.js"
+      },
+      "./product-comparison": {
+        "types": "./dist/src/product-comparison.d.ts",
+        "default": "./dist/src/product-comparison.js"
+      },
+      "./ruff.toml": "./ruff.toml",
+      "./pyrightconfig.json": "./pyrightconfig.json",
+      "./check-tasks": {
+        "types": "./dist/src/check-tasks.d.ts",
+        "default": "./dist/src/check-tasks.js"
+      },
+      "./repository-git": {
+        "types": "./dist/src/repository-git.d.ts",
+        "default": "./dist/src/repository-git.js"
+      }
+    }
+  },
+  "scripts": {
+    "docs:reference": "typedoc",
+    "format": "vp fmt",
+    "prepack": "vp run build",
+    "slop:check": "aislop ci",
+    "knip": "knip --tsConfig tsconfig.build.json"
+  },
+  "dependencies": {
+    "vue": "3.5.44"
+  },
+  "peerDependencies": {
+    "@nuxt/test-utils": "4.3.4",
+    "@vitest/coverage-v8": "5.1.0",
+    "@vue/test-utils": "2.5.1",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependenciesMeta": {
+    "@nuxt/test-utils": {
+      "optional": true
+    },
+    "@vue/test-utils": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@nuxt/test-utils": "4.3.4",
+    "@types/node": "24.19.1",
+    "@vitest/coverage-v8": "5.1.0",
+    "@vue/test-utils": "2.5.1",
+    "aislop": "0.18.1",
+    "knip": "6.41.0",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typescript": "6.0.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0",
+    "vitest": "5.1.0"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "outDir": "./dist",
+    "rootDir": "."
+  },
+  "include": [
+    "lint.ts",
+    "fmt.ts",
+    "vitest.ts",
+    "no-repository-git.ts",
+    "own-temp-folder.ts",
+    "unmounted-wrappers.ts",
+    "unhandled-vue-errors.ts",
+    "src/**/*.ts"
+  ],
+  "exclude": ["src/**/*.test.ts"]
+}

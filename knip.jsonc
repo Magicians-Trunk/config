@@ -1,0 +1,11 @@
+{
+  // The script reads tsconfig.build.json, whose outDir and rootDir map the published exports in
+  // dist back to their sources.
+
+  // The node commands that the scripts and check-tasks run, and the live checks, which no test runs.
+  "entry": ["src/*-main.ts", "src/*.live.ts"],
+  "rules": {
+    // In The Trunk, the catalog is the root's. A copy out writes each version in its place.
+    "catalogReferences": "off",
+  },
+}

@@ -1,0 +1,442 @@
+import { RuleTester } from 'vite-plus/lint/plugins-dev';
+import { describe, it } from 'vite-plus/test';
+import plugin from './oxlint-plugin.ts';
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+RuleTester.itOnly = it.only;
+
+const filename = '/repo/packages/scriv-tools/src/cli/whole.ts';
+
+// Oxlint applies its disable comments itself, and RuleTester runs a rule with none of them, so
+// product-comparisons.live.ts checks them with the real Oxlint.
+
+new RuleTester().run('no-product-comparisons', plugin.rules['no-product-comparisons']!, {
+  valid: [
+    // Scrivener's own files, settings and projects, which the commands work on.
+    {
+      filename,
+      code: `const help = "Without it, the command uses Scrivener's names for these styles.";`,
+    },
+    {
+      filename,
+      code: "const help = 'Set the item that Scrivener opens the project on, in the editor.';",
+    },
+    {
+      filename,
+      code: "const help = 'Set up the git repository to merge Scrivener projects with scriv-tools.';",
+    },
+    {
+      filename,
+      code: "const help = 'One driver keeps the search index, which Scrivener makes again.';",
+    },
+    {
+      filename,
+      code: `const help = "Delete its entries in Scrivener's indexes of the snapshots of the item.";`,
+    },
+    { filename, code: "const help = 'The copy leaves out what Scrivener keeps for one person.';" },
+    { filename, code: "const help = 'Some names come from Scrivener: the names of the folders.';" },
+    { filename, code: "const help = 'An icon of Scrivener, by its name.';" },
+    { filename, code: "const help = 'Read, compile and change Scrivener 3 projects.';" },
+    { filename, code: 'const out = `Compiled ${name} to MultiMarkdown.`;' },
+    { filename, code: "const count = 3; const word = 'last';" },
+    // Tests quote a comparison to show that the help has none.
+    {
+      filename: '/repo/packages/scriv-tools/src/cli/help.test.ts',
+      code: "const line = 'Left as written, as Scrivener does.';",
+    },
+    {
+      filename: '/repo/packages/scriv-tools/src/cli/help.test.ts',
+      code: "// Left as written, as VS Code does.\nconst line = 'Left as written, like Acme.';",
+      options: [['Acme']],
+    },
+    // Live checks quote a comparison too.
+    {
+      filename: '/repo/packages/@magicians/config/src/product-comparisons.live.ts',
+      code: "const line = 'Left as written, as Scrivener does.';",
+    },
+    // The brand's own files and settings.
+    { filename, code: "const help = 'Open the folder as a VS Code workspace.';" },
+    { filename, code: '/** Reads the VS Code settings file. */\nexport const settings = 1;' },
+    // A plain statement about the brand is no comparison.
+    { filename, code: "const help = 'Waits until Scrivener closes the project.';" },
+    { filename, code: "const help = 'Scrivener does not lock the file while it is open.';" },
+    { filename, code: "const help = 'Editors such as VS Code open the folder.';" },
+    { filename, code: "const help = 'Editors such as VS Code.';" },
+    { filename, code: `const help = "Editors such as VS Code's own open the folder.";` },
+    { filename, code: "const help = 'A new style is plain until Scrivener gives it a look.';" },
+    { filename, code: "const help = 'Scrivener makes no layout from scratch.';" },
+    { filename, code: "const help = 'Scrivener asks first, as a delete cannot be undone.';" },
+    // "As <brand> does not ..." gives a cause.
+    {
+      filename,
+      code: "const help = 'As Scrivener does not lock the file, the watcher reads it.';",
+    },
+    { filename, code: "const help = 'As Scrivener did not save it, the file is empty.';" },
+    // Line comments with code or a blank line between them are read apart.
+    { filename, code: '// Folds each block, like\nexport const fold = 1;\n// VS Code.' },
+    { filename, code: '// Folds each block, like\n\n// VS Code.\nexport const fold = 1;' },
+    // The near misses of each form of the owner's rulings.
+    { filename, code: "const help = 'Scrivener likes no lock on the file.';" },
+    { filename, code: "const help = 'VS Code does as the settings say.';" },
+    { filename, code: "const help = 'As Scrivener writes the file, the watcher waits.';" },
+    { filename, code: "const help = 'The way Scrivener stores the binder is one file.';" },
+    { filename, code: "const help = 'Scrivener keeps similar folds.';" },
+    { filename, code: "const help = 'Opens the Scrivener-linked file.';" },
+    { filename, code: "const help = 'Keeps it as in the last run, for Scrivener.';" },
+    { filename, code: `const help = "Scrivener's RTF holds the text.";` },
+    // doesn't or didn't with a further word gives a cause.
+    { filename, code: `const help = "As Scrivener doesn't lock the file, the watcher reads it.";` },
+    { filename, code: "const help = 'As Scrivener didn’t save it, the file is empty.';" },
+    // The near misses of the rulings on the third review.
+    { filename, code: "const help = 'As Scrivener saves the file, the watcher reloads it.';" },
+    { filename, code: "const help = 'Saves it as Scrivener-ready text.';" },
+    { filename, code: "const help = 'VS Code would fold it as well.';" },
+    { filename, code: "const help = 'The way Scrivener writes the file is fixed.';" },
+    // wouldn't with a further word gives a cause.
+    {
+      filename,
+      code: `const help = "As VS Code wouldn't open it, the command opens the folder.";`,
+    },
+    // A conjunction before it or them ends the form.
+    { filename, code: "const help = 'Opens the file as Scrivener if it is installed.';" },
+    { filename, code: "const help = 'Shows the editor as VS Code when it is set.';" },
+    { filename, code: "const help = 'Names the app as Scrivener so it opens .scriv files.';" },
+    { filename, code: "const help = 'Folds them the way Scrivener and it agree.';" },
+    { filename, code: "const help = 'Keeps the app as VS Code but it reads the settings.';" },
+    { filename, code: "const help = 'Saves the file as Scrivener because it locks the folder.';" },
+    { filename, code: "const help = 'Opens it as VS Code unless it is closed.';" },
+    // the way <product> with no would after it.
+    { filename, code: "const help = 'The way VS Code stores the folds would change the file.';" },
+    { filename, code: "const help = 'VS Code would fold them the way it likes.';" },
+    // The rule does not read a directive comment, so its reason may say how the brand behaves.
+    {
+      filename,
+      code: "// oxlint-disable-next-line no-console -- logs the way Scrivener does\nconsole.info('x');",
+    },
+    {
+      filename,
+      code: '/* oxlint-disable no-console -- as Scrivener does, it logs each save */\nexport const x = 1;',
+    },
+    {
+      filename,
+      code: "// eslint-disable-next-line no-console -- like VS Code, it logs\nconsole.info('x');",
+    },
+    // A brand that ends in a mark is still a whole word.
+    { filename, code: "const help = 'Builds it unlike C++x.';", options: [['C++']] },
+    // A brand that no option adds is not checked.
+    { filename, code: "const help = 'Lays out the page as Acme does.';" },
+  ],
+  invalid: [
+    // No Vitest config picks up a spec file, so it is source.
+    {
+      filename: '/repo/packages/scriv-tools/src/cli/help.spec.ts',
+      code: "const help = 'Left as written, as Scrivener does.';",
+      errors: [{ messageId: 'comparison' }],
+    },
+    {
+      filename,
+      code: "const help = 'Compiles them to MultiMarkdown as Scrivener does.';",
+      errors: [{ messageId: 'comparison' }],
+    },
+    {
+      filename,
+      code: 'const out = `Left as written, as Scrivener does: ${names}`;',
+      errors: [{ messageId: 'comparison' }],
+    },
+    {
+      filename,
+      code: 'const out = `${count} placeholders\\nlike Scrivener\\u0027s own.`;',
+      errors: [{ messageId: 'comparison' }],
+    },
+    {
+      filename,
+      code: 'const out = String.raw`\\unicode, as Scrivener does`;',
+      errors: [{ messageId: 'comparison' }],
+    },
+    {
+      filename,
+      code: "const help = 'Matches the default, as VS Code does.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'A plain theme, unlike VS   Code.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Lays out the page as Acme does.';",
+      options: [['Acme']],
+      errors: [{ messageId: 'comparison', data: { brand: 'Acme' } }],
+    },
+    // "as" before what the brand owns.
+    {
+      filename,
+      code: `const help = "Writes the file as VS Code's settings.json reads it.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: `const help = "The author, as Scrivener's Author Information gives it.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Saves the settings, as Scrivener’s Compile saves them.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: `const help = "The theme matches VS Code's.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Saves the file faster than Scrivener.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Keeps the folds, the same as VS Code.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Keeps the folds as in VS Code';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Saves each draft, as Scrivener did.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Keeps no lock, as Scrivener does not.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // A comparison wrapped across two line comments, reported once, on the first.
+    {
+      filename,
+      code: '// Folds each block of the outline, like\n// VS Code.\nexport const fold = 1;',
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' }, line: 1 }],
+    },
+    {
+      filename,
+      code: 'export const fold = 1; // Folds each block, unlike VS\n  // Code.\n',
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' }, line: 1 }],
+    },
+    // A line comment after a block comment, or after a blank line, starts a run of its own.
+    {
+      filename,
+      code: '/* Folds. */\n// Folds it like VS Code.\n\n// Folds it like Scrivener.\nexport const fold = 1;',
+      errors: [
+        { messageId: 'comparison', data: { brand: 'VS Code' }, line: 2 },
+        { messageId: 'comparison', data: { brand: 'Scrivener' }, line: 4 },
+      ],
+    },
+    // Each form of the owner's rulings of 2026-12-08, and the owner's earlier examples.
+    {
+      filename,
+      code: "const help = 'Editors like VS Code open the folder.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'A plain theme, unlike Scrivener.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: `const help = "Saves the text as Scrivener's RTF.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: `const help = "Saves it, as Scrivener's Compile saves the settings.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: `const help = "Within them, as Scrivener's Search Binder Selection Only takes them.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds each block, as does VS Code.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Reads the file as Scrivener writes it.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Reads the files as VS Code opens them.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds them the way Scrivener does.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Similar to Scrivener, it keeps the folds.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'A Scrivener-like outline.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'A VS Code-like theme.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Just as in Scrivener the binder holds them.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // A directive comment stays out of every run, so a run under it is reported on the line that
+    // the directive covers. RuleTester applies no directive, so the report shows.
+    {
+      filename,
+      code: `// oxlint-disable-next-line magicians/no-product-comparisons -- the format is the spec\n// Saves the text as\n// Scrivener's RTF.\nexport const rtf = 1;`,
+      errors: [{ messageId: 'comparison', line: 2 }],
+    },
+    {
+      filename,
+      code: `// Saves the text\n// oxlint-disable-next-line magicians/no-product-comparisons -- the format is the spec\n// as Scrivener's RTF.\nexport const rtf = 1;`,
+      errors: [{ messageId: 'comparison', line: 3 }],
+    },
+    // doesn't and didn't, and "the same way".
+    {
+      filename,
+      code: `const help = "Keeps it, as Scrivener doesn't.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Saved no draft, as Scrivener didn’t.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds them the same way VS Code does.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: `const help = "Keeps no lock, the way Scrivener doesn't.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // The owner's rulings of 2026-12-08 on the third review.
+    {
+      filename,
+      code: "const help = 'As Scrivener saves it, the watcher reloads the file.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Known to users as Scrivener.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds it as VS Code would.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Reads the file the way Scrivener writes it.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds them the same way VS Code folds them.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    // wouldn't, as would not is.
+    {
+      filename,
+      code: `const help = "Folds it as VS Code wouldn't.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds it as VS Code wouldn’t.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds it as VS Code would not.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    // A verb before it or them, after a conjunction is ruled out.
+    {
+      filename,
+      code: "const help = 'Reads the file as Scrivener writes it, when it opens.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // the way <product> would, wouldn't and would not.
+    {
+      filename,
+      code: "const help = 'Folds them the way VS Code would.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: `const help = "Folds them the same way Scrivener wouldn't.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: "const help = 'Folds them the way VS Code would not.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    // A comment that only names a directive later on is read.
+    {
+      filename,
+      code: '// Logs like VS Code; see oxlint-disable-next-line.\nexport const x = 1;',
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: '/* Folds like Scrivener, with no eslint-disable */\nexport const x = 1;',
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // A brand that ends in a mark.
+    {
+      filename,
+      code: "const help = 'A plain build, unlike C++.';",
+      options: [['C++']],
+      errors: [{ messageId: 'comparison', data: { brand: 'C++' } }],
+    },
+    {
+      filename,
+      code: '// Keeps the line endings, as Scrivener does.\nexport const eol = 1;',
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      code: '/**\n * Folds each block, like VS Code.\n */\nexport function fold() {}',
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    // The formatter wraps a TSDoc block, so a comparison can run across two of its lines.
+    {
+      filename,
+      code: '/**\n * Folds each block of the outline, like\n * VS Code.\n */\nexport function fold() {}',
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      code: '/**\n * Folds each block of the outline, unlike VS\n * Code.\n */\nexport const fold = 1;',
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+  ],
+});

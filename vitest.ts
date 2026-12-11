@@ -1,0 +1,167 @@
+import { extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, mergeConfig } from 'vite-plus/test/config';
+import type {
+  TestProjectConfiguration,
+  TestProjectInlineConfiguration,
+  UserWorkspaceConfig,
+  ViteUserConfig,
+} from 'vite-plus/test/config';
+
+/** The setup that keeps every test from running git in the repository it runs from. */
+const noRepositoryGit = fileURLToPath(
+  new URL(`./no-repository-git${extname(import.meta.filename)}`, import.meta.url),
+);
+
+/**
+ * The global setup every test run runs with: a TMPDIR of the run's own, which goes when the run
+ * ends. Vitest runs it for each config that lists it, so a root run of several packages runs it
+ * once for each. The first makes the folder, and the rest use it.
+ */
+export const testGlobalSetup = [
+  fileURLToPath(new URL(`./own-temp-folder${extname(import.meta.filename)}`, import.meta.url)),
+];
+
+/**
+ * The setup every test file runs with: no git in the repository. A Nuxt test project made with
+ * `nuxtTestProject` doesn't extend `createVitestConfig`, so it lists these among its own setup
+ * files.
+ */
+export const testSetup = [noRepositoryGit];
+
+/** The setup of each Nuxt test project, which frees each wrapper a test unmounted. */
+const unmountedWrappers = fileURLToPath(
+  new URL(`./unmounted-wrappers${extname(import.meta.filename)}`, import.meta.url),
+);
+
+/** The setup of each Nuxt test project, which fails a test on an error that Vue only logs. */
+const unhandledVueErrors = fileURLToPath(
+  new URL(`./unhandled-vue-errors${extname(import.meta.filename)}`, import.meta.url),
+);
+
+/**
+ * What each Nuxt test project changes in the Nuxt app it runs. Nuxt's navigation repaint is off: it
+ * holds each navigation, `mountSuspended`'s on its route too, on a frame and a real timer, which no
+ * test moves. Built apps keep it. `defineVitestProject` loads Nuxt with these, so they go in its
+ * input.
+ */
+const NUXT_UNDER_TEST = {
+  test: {
+    environment: 'nuxt',
+    environmentOptions: { nuxt: { overrides: { experimental: { navigationRepaint: false } } } },
+  },
+} satisfies TestProjectInlineConfiguration;
+
+/**
+ * The packages that Node loads in a Nuxt test project, though a Nuxt module puts them on Nuxt's
+ * transpile list. `defineVitestProject` sends that whole list through Vite. Nuxt UI puts reka-ui on
+ * it, so Vite transformed each of reka-ui's 566 files, one request at a time, in the setup hook of
+ * every test file. On a cold start under load, that took longer than the hook's 10 s. reka-ui
+ * ships plain ES modules, which Node loads as it loads Vue.
+ */
+const LOADED_BY_NODE = ['reka-ui'];
+
+/** The Nuxt test projects that `nuxtTestProject` made. */
+const madeForNuxt = new WeakSet<UserWorkspaceConfig>();
+
+/**
+ * A Nuxt test project, as `defineVitestProject` makes it from `project`, with its Nuxt app changed as
+ * `NUXT_UNDER_TEST` says. Node loads the packages of `LOADED_BY_NODE`. The run's own TMPDIR
+ * (`testGlobalSetup`) is its first global setup, and `unmountedWrappers` and `unhandledVueErrors` its first setup files. Every Nuxt test project is made with it, and `createVitestConfig` refuses one
+ * that is not.
+ */
+export async function nuxtTestProject(
+  project: TestProjectInlineConfiguration,
+): Promise<TestProjectInlineConfiguration> {
+  // Only a package with Nuxt test projects has @nuxt/test-utils, so it loads here.
+  const { defineVitestProject } = await import('@nuxt/test-utils/config');
+  const made = await defineVitestProject(mergeConfig(project, NUXT_UNDER_TEST));
+  const deps = made.test?.server?.deps;
+  if (!made.test || !Array.isArray(deps?.inline)) {
+    throw new Error('defineVitestProject made a Nuxt test project with no packages to inline.');
+  }
+  deps.inline = deps.inline.filter((entry) => !LOADED_BY_NODE.some((name) => entry === name));
+  made.test.globalSetup = [...testGlobalSetup, ...[made.test.globalSetup ?? []].flat()];
+  made.test.setupFiles = [
+    unmountedWrappers,
+    unhandledVueErrors,
+    ...[made.test.setupFiles ?? []].flat(),
+  ];
+  madeForNuxt.add(made);
+  return made;
+}
+
+/** Refuses a Nuxt test project that `nuxtTestProject` did not make. Any other project is as it was. */
+function madeByNuxtTestProject(project: UserWorkspaceConfig): UserWorkspaceConfig {
+  if (project.test?.environment === 'nuxt' && !madeForNuxt.has(project)) {
+    throw new Error('Make each Nuxt test project with nuxtTestProject.');
+  }
+  return project;
+}
+
+/**
+ * A project of `test.projects`, checked by `madeByNuxtTestProject`: the project itself, or the one
+ * that a Promise resolves to, such as `nuxtTestProject(…)` passed with no `await`. A path or a
+ * function stays as it is.
+ */
+function checkedProject(project: TestProjectConfiguration): TestProjectConfiguration {
+  if (project instanceof Promise) {
+    return project.then(madeByNuxtTestProject);
+  }
+  return typeof project === 'object' ? madeByNuxtTestProject(project) : project;
+}
+
+/**
+ * The notice that Vue's development build logs through `console.info`, once in each test file that
+ * renders a `<Suspense>`, as each `mountSuspended` does. Vue's warning handler never sees it.
+ */
+export const SUSPENSE_NOTICE = '<Suspense> is an experimental feature';
+
+/** What Vitest calls with each piece of output a test logs. One it returns false for is not shown. */
+type ConsoleLogHandler = NonNullable<NonNullable<ViteUserConfig['test']>['onConsoleLog']>;
+
+/**
+ * The `onConsoleLog` that drops Vue's `<Suspense>` notice: false for a log that holds only the
+ * notice, and true for any other, which Vitest shows. Vitest hands `onConsoleLog` the lines that
+ * one piece of synchronous code logs as one string, so a string that holds another line too is
+ * shown. `createVitestConfig` sets it for a package's run, and the repository's root config for a
+ * run from the root.
+ */
+export function dropSuspenseNotice(log: string): boolean {
+  return !log.split('\n').every((line) => line === '' || line.startsWith(SUSPENSE_NOTICE));
+}
+
+/**
+ * Vitest settings with the 100% coverage thresholds (Testing Standards), the run's own TMPDIR
+ * (`testGlobalSetup`), and the setup every test file runs with (`testSetup`). Vitest reads
+ * `onConsoleLog` only from the root config of a run, so this config drops Vue's `<Suspense>` notice
+ * for each project of the package, and still hands each other line to the package's own
+ * `onConsoleLog`. The worker count is Vitest's own, in CI too: Node counts a runner Pod's CPU
+ * limit, so it follows the runner's size, and a Nuxt test project, which doesn't extend this
+ * config, gets the same count, as Vitest needs to run them together. Each Nuxt test project is one
+ * that `nuxtTestProject` made.
+ */
+export function createVitestConfig(overrides: ViteUserConfig = {}): ViteUserConfig {
+  const projects = overrides.test?.projects?.map(checkedProject);
+  const ownConsoleLog = overrides.test?.onConsoleLog;
+  const onConsoleLog: ConsoleLogHandler = (log, type, entity) =>
+    dropSuspenseNotice(log) ? ownConsoleLog?.(log, type, entity) : false;
+  return mergeConfig(
+    defineConfig({
+      test: {
+        include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+        globalSetup: testGlobalSetup,
+        setupFiles: testSetup,
+        coverage: {
+          provider: 'v8',
+          include: ['src/**/*.ts'],
+          // A live check is not a test, and no test run reads it (Testing Standards, Live checks).
+          exclude: ['src/**/*.test.ts', 'src/**/*.live.ts', 'src/**/*.d.ts'],
+          reporter: ['text', 'json-summary'],
+          thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
+        },
+      },
+    }),
+    { ...overrides, test: { ...overrides.test, projects, onConsoleLog } },
+  );
+}

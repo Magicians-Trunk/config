@@ -1,0 +1,35 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "@magicians/config reference",
+  "entryPoints": [
+    "lint.ts",
+    "fmt.ts",
+    "vitest.ts",
+    "src/check-tasks.ts",
+    "src/oxlint-plugin.ts",
+    "src/product-comparison.ts",
+    "src/repository-git.ts"
+  ],
+  "tsconfig": "tsconfig.build.json",
+  "plugin": ["typedoc-plugin-markdown"],
+  "out": "docs/reference/api",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  // Each kind but Property. The presets, such as lint and fmt, keep their satisfies types, since
+  // their users read them key by key, so TypeDoc lists each key of each preset as a property.
+  // Their TSDoc describes each preset as a whole.
+  "requiredToBeDocumented": [
+    "Enum",
+    "EnumMember",
+    "Variable",
+    "Function",
+    "Class",
+    "Interface",
+    "Method",
+    "Accessor",
+    "TypeAlias"
+  ],
+  "treatValidationWarningsAsErrors": true
+}
