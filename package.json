@@ -96,7 +96,7 @@
     "vue": "3.5.44"
   },
   "peerDependencies": {
-    "@nuxt/test-utils": "4.3.4",
+    "@nuxt/test-utils": "4.4.0",
     "@vitest/coverage-v8": "5.1.0",
     "@vue/test-utils": "2.5.1",
     "vite-plus": "1.7.0"
@@ -110,7 +110,7 @@
     }
   },
   "devDependencies": {
-    "@nuxt/test-utils": "4.3.4",
+    "@nuxt/test-utils": "4.4.0",
     "@types/node": "24.19.1",
     "@vitest/coverage-v8": "5.1.0",
     "@vue/test-utils": "2.5.1",
