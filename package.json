@@ -97,7 +97,7 @@
   },
   "peerDependencies": {
     "@nuxt/test-utils": "4.4.0",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "5.1.0",
     "@vue/test-utils": "2.6.0",
     "vite-plus": "1.7.0"
   },
@@ -112,7 +112,7 @@
   "devDependencies": {
     "@nuxt/test-utils": "4.4.0",
     "@types/node": "24.19.1",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "5.1.0",
     "@vue/test-utils": "2.6.0",
     "aislop": "0.24.0",
     "knip": "6.53.0",
@@ -121,6 +121,6 @@
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vite-plus": "1.7.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.0"
   }
 }
