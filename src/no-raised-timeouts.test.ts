@@ -28,7 +28,7 @@ new RuleTester().run('no-raised-timeouts', plugin.rules['no-raised-timeouts']!, 
     { filename, code: 'const limits = { 1: 30_000 };' },
     // A live check runs against real infrastructure, and is not a test.
     {
-      filename: '/repo/services/edge/minikube.live.ts',
+      filename: '/repo/packages/app/cluster.live.ts',
       code: vitest + "it('installs', () => {}, { timeout: 600_000 });",
     },
     // A function of the file's own, or one imported from elsewhere, is not Vitest's.
