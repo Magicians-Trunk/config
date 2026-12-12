@@ -1,4 +1,4 @@
 {
-  "extends": "./tsconfig.base.json",
-  "include": ["src", "*.ts"]
+  "extends": "./typescript/tsconfig.json",
+  "include": ["format", "lint", "vitest", "check-tasks", "live", "*.ts"]
 }

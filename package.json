@@ -10,79 +10,78 @@
   "packageManager": "pnpm@11.13.1",
   "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with the SERVICE boundary rule.",
   "exports": {
-    "./tsconfig.json": "./tsconfig.base.json",
-    "./lint": {
-      "types": "./dist/lint.d.ts",
-      "default": "./dist/lint.js"
+    "./typescript/tsconfig.json": "./typescript/tsconfig.json",
+    "./format": {
+      "types": "./dist/format/fmt.d.ts",
+      "default": "./dist/format/fmt.js"
     },
-    "./fmt": {
-      "types": "./dist/fmt.d.ts",
-      "default": "./dist/fmt.js"
+    "./lint": {
+      "types": "./dist/lint/lint.d.ts",
+      "default": "./dist/lint/lint.js"
+    },
+    "./lint/plugin": {
+      "types": "./dist/lint/plugin.d.ts",
+      "default": "./dist/lint/plugin.js"
+    },
+    "./lint/rules/product-comparison": {
+      "types": "./dist/lint/rules/product-comparison.d.ts",
+      "default": "./dist/lint/rules/product-comparison.js"
     },
     "./vitest": {
-      "types": "./dist/vitest.d.ts",
-      "default": "./dist/vitest.js"
+      "types": "./dist/vitest/vitest.d.ts",
+      "default": "./dist/vitest/vitest.js"
     },
-    "./oxlint-plugin": {
-      "types": "./dist/src/oxlint-plugin.d.ts",
-      "default": "./dist/src/oxlint-plugin.js"
+    "./vitest/repository-git": {
+      "types": "./dist/vitest/repository-git/repository-git.d.ts",
+      "default": "./dist/vitest/repository-git/repository-git.js"
     },
-    "./product-comparison": {
-      "types": "./dist/src/product-comparison.d.ts",
-      "default": "./dist/src/product-comparison.js"
-    },
-    "./ruff.toml": "./ruff.toml",
-    "./pyrightconfig.json": "./pyrightconfig.json",
     "./check-tasks": {
-      "types": "./dist/src/check-tasks.d.ts",
-      "default": "./dist/src/check-tasks.js"
+      "types": "./dist/check-tasks/check-tasks.d.ts",
+      "default": "./dist/check-tasks/check-tasks.js"
     },
-    "./repository-git": {
-      "types": "./dist/src/repository-git.d.ts",
-      "default": "./dist/src/repository-git.js"
-    }
+    "./python/ruff.toml": "./python/ruff.toml",
+    "./python/pyrightconfig.json": "./python/pyrightconfig.json"
   },
   "files": [
     "dist",
-    "tsconfig.base.json",
-    "ruff.toml",
-    "pyrightconfig.json",
+    "typescript",
+    "python",
     "LICENSE",
     "NOTICE"
   ],
   "publishConfig": {
     "exports": {
-      "./tsconfig.json": "./tsconfig.base.json",
-      "./lint": {
-        "types": "./dist/lint.d.ts",
-        "default": "./dist/lint.js"
+      "./typescript/tsconfig.json": "./typescript/tsconfig.json",
+      "./format": {
+        "types": "./dist/format/fmt.d.ts",
+        "default": "./dist/format/fmt.js"
       },
-      "./fmt": {
-        "types": "./dist/fmt.d.ts",
-        "default": "./dist/fmt.js"
+      "./lint": {
+        "types": "./dist/lint/lint.d.ts",
+        "default": "./dist/lint/lint.js"
+      },
+      "./lint/plugin": {
+        "types": "./dist/lint/plugin.d.ts",
+        "default": "./dist/lint/plugin.js"
+      },
+      "./lint/rules/product-comparison": {
+        "types": "./dist/lint/rules/product-comparison.d.ts",
+        "default": "./dist/lint/rules/product-comparison.js"
       },
       "./vitest": {
-        "types": "./dist/vitest.d.ts",
-        "default": "./dist/vitest.js"
+        "types": "./dist/vitest/vitest.d.ts",
+        "default": "./dist/vitest/vitest.js"
       },
-      "./oxlint-plugin": {
-        "types": "./dist/src/oxlint-plugin.d.ts",
-        "default": "./dist/src/oxlint-plugin.js"
+      "./vitest/repository-git": {
+        "types": "./dist/vitest/repository-git/repository-git.d.ts",
+        "default": "./dist/vitest/repository-git/repository-git.js"
       },
-      "./product-comparison": {
-        "types": "./dist/src/product-comparison.d.ts",
-        "default": "./dist/src/product-comparison.js"
-      },
-      "./ruff.toml": "./ruff.toml",
-      "./pyrightconfig.json": "./pyrightconfig.json",
       "./check-tasks": {
-        "types": "./dist/src/check-tasks.d.ts",
-        "default": "./dist/src/check-tasks.js"
+        "types": "./dist/check-tasks/check-tasks.d.ts",
+        "default": "./dist/check-tasks/check-tasks.js"
       },
-      "./repository-git": {
-        "types": "./dist/src/repository-git.d.ts",
-        "default": "./dist/src/repository-git.js"
-      }
+      "./python/ruff.toml": "./python/ruff.toml",
+      "./python/pyrightconfig.json": "./python/pyrightconfig.json"
     }
   },
   "scripts": {

@@ -1,15 +1,19 @@
-import { createVitestConfig } from './vitest.ts';
+import { createVitestConfig } from './vitest/vitest.ts';
+
+/** The folders of this package's code, one for each kind. */
+const SLICES = '{format,lint,vitest,check-tasks}';
 
 export default createVitestConfig({
   test: {
+    include: [`${SLICES}/**/*.test.ts`],
     coverage: {
+      // The live checks, in `live/`, are not tests, so no slice holds them.
+      include: [`${SLICES}/**/*.ts`],
       exclude: [
-        'src/every-command-main.ts',
-        'src/vitest-run-main.ts',
-        'src/ci-tested-main.ts',
-        'src/ci-test-steps-main.ts',
-        // Only the live checks call it, and it runs the real tools.
-        'src/live-tools.ts',
+        '**/*.test.ts',
+        // The node commands that check-tasks runs, which end their process with its exit code.
+        'check-tasks/every-command-main.ts',
+        'check-tasks/vitest-run-main.ts',
       ],
     },
   },

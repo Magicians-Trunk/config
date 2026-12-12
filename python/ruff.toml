@@ -1,0 +1,7 @@
+# The base Ruff settings. A ruff.toml extends them with:
+#   extend = "../../node_modules/@magicians/config/python/ruff.toml"
+target-version = "py312"
+line-length = 100
+
+[lint]
+extend-select = ["I", "UP", "B", "SIM"]

@@ -1,6 +1,6 @@
 {
-  // The node commands that the scripts and check-tasks run, and the live checks, which no test runs.
-  "entry": ["src/*-main.ts", "src/*.live.ts"],
+  // The node commands that check-tasks runs, and the live checks, which no test runs.
+  "entry": ["check-tasks/*-main.ts", "live/*.live.ts"],
   "rules": {
     // Turns off the catalog check: the catalog is the repository root's.
     "catalogReferences": "off",
