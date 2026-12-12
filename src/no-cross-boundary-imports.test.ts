@@ -29,7 +29,7 @@ writeFileSync(join(root, 'services/unnamed/package.json'), '{}');
 
 const noServices = realpathSync(mkdtempSync(join(tmpdir(), 'no-services-')));
 writeFileSync(join(noServices, 'pnpm-workspace.yaml'), 'packages: []\n');
-// A folder in no workspace: the temporary folder can be inside one, as a worktree's .scratch/ is.
+// A folder in no workspace, since the temporary folder can be inside one.
 const outside = '/no-workspace';
 afterAll(() => {
   for (const folder of [root, noServices]) {

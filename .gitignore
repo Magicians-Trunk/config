@@ -40,5 +40,5 @@ __pycache__/
 **/*.scriv/**/*.grimspec-saving.tmp
 **/*.scriv/.grim/layout.json
 **/*.scriv/**/*.scriv-tools-writing
-# The generated reference, written by `vp run docs:reference`, never committed.
+# Ignores the generated reference.
 /docs/reference/

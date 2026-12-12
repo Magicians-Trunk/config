@@ -1,9 +1,8 @@
 /**
  * Vue logs an error that a component's setup, render or event handler throws, and the test goes on
  * and passes. Each Nuxt test project gives Vue Test Utils an error handler that keeps each such
- * error instead (`unhandled-vue-errors.ts`), and its test fails with the first one. A test that
- * makes an error on purpose gives its mount an error handler of its own, which takes the place of
- * this one.
+ * error instead (`unhandled-vue-errors.ts`), and its test fails with the first one. A mount's own
+ * error handler takes the place of this one.
  */
 
 /** The errors Vue gave its handler during one test, and the handler that keeps them. */

@@ -1,4 +1,4 @@
-/** The brands that every project checks for comparisons. A project's lint config adds its own. */
+/** The brands that `magicians/no-product-comparisons` always checks for. Its options add more. */
 export const DEFAULT_PRODUCTS: readonly string[] = ['Scrivener', 'VS Code'];
 
 /** A brand name as a pattern: its special characters escaped, and any run of spaces in it as one. */
@@ -52,9 +52,9 @@ export function productComparison(brand: string): RegExp {
 }
 
 /**
- * A comparison with any brand of {@link DEFAULT_PRODUCTS}, for the help test of scriv-tools. It and
- * the `magicians/no-product-comparisons` lint rule both build their patterns with
- * {@link productComparison}, so help, output and code follow one rule.
+ * A comparison with any brand of {@link DEFAULT_PRODUCTS}. It and the
+ * `magicians/no-product-comparisons` lint rule both build their patterns with
+ * {@link productComparison}, so both match the same words.
  */
 export const PRODUCT_COMPARISON = new RegExp(
   DEFAULT_PRODUCTS.map((brand) => productComparison(brand).source).join('|'),

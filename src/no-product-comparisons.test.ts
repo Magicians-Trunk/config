@@ -8,9 +8,6 @@ RuleTester.itOnly = it.only;
 
 const filename = '/repo/packages/scriv-tools/src/cli/whole.ts';
 
-// Oxlint applies its disable comments itself, and RuleTester runs a rule with none of them, so
-// product-comparisons.live.ts checks them with the real Oxlint.
-
 new RuleTester().run('no-product-comparisons', plugin.rules['no-product-comparisons']!, {
   valid: [
     // Scrivener's own files, settings and projects, which the commands work on.
@@ -76,7 +73,7 @@ new RuleTester().run('no-product-comparisons', plugin.rules['no-product-comparis
     // Line comments with code or a blank line between them are read apart.
     { filename, code: '// Folds each block, like\nexport const fold = 1;\n// VS Code.' },
     { filename, code: '// Folds each block, like\n\n// VS Code.\nexport const fold = 1;' },
-    // The near misses of each form of the owner's rulings.
+    // The near misses of each form.
     { filename, code: "const help = 'Scrivener likes no lock on the file.';" },
     { filename, code: "const help = 'VS Code does as the settings say.';" },
     { filename, code: "const help = 'As Scrivener writes the file, the watcher waits.';" },
@@ -88,7 +85,7 @@ new RuleTester().run('no-product-comparisons', plugin.rules['no-product-comparis
     // doesn't or didn't with a further word gives a cause.
     { filename, code: `const help = "As Scrivener doesn't lock the file, the watcher reads it.";` },
     { filename, code: "const help = 'As Scrivener didn’t save it, the file is empty.';" },
-    // The near misses of the rulings on the third review.
+    // The near misses of the as, would and the way forms.
     { filename, code: "const help = 'As Scrivener saves the file, the watcher reloads it.';" },
     { filename, code: "const help = 'Saves it as Scrivener-ready text.';" },
     { filename, code: "const help = 'VS Code would fold it as well.';" },
@@ -236,7 +233,7 @@ new RuleTester().run('no-product-comparisons', plugin.rules['no-product-comparis
         { messageId: 'comparison', data: { brand: 'Scrivener' }, line: 4 },
       ],
     },
-    // Each form of the owner's rulings of 2026-12-08, and the owner's earlier examples.
+    // Each form of a comparison.
     {
       filename,
       code: "const help = 'Editors like VS Code open the folder.';",
@@ -335,7 +332,7 @@ new RuleTester().run('no-product-comparisons', plugin.rules['no-product-comparis
       code: `const help = "Keeps no lock, the way Scrivener doesn't.";`,
       errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
     },
-    // The owner's rulings of 2026-12-08 on the third review.
+    // The as, would and the way forms.
     {
       filename,
       code: "const help = 'As Scrivener saves it, the watcher reloads the file.';",

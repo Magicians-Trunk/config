@@ -2,9 +2,8 @@ import { STATUS_CODES } from 'node:http';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * Vue components: type-aware rules skip `.vue` files, so a type assertion there would go unchecked.
- * Components make none (`as const` aside). A cast belongs in a `.ts` helper, where the type-aware
- * rules check it.
+ * Vue components make no type assertion, `as const` aside. The type-aware rules skip `.vue` files,
+ * so they would not check one.
  */
 export const vueAssertions = {
   files: ['**/*.vue'],
@@ -12,8 +11,8 @@ export const vueAssertions = {
 } satisfies NonNullable<OxlintConfig['overrides']>[number];
 
 /**
- * Vue components: aislop does not read `.vue` files, so this file holds their sizes instead, to the
- * same limits (a component's `<script>` block, not its template).
+ * Vue components: a component's `<script>` block stays within 440 lines, and a function within 88.
+ * The template does not count.
  */
 export const vueSizes = {
   files: ['**/*.vue'],
@@ -24,9 +23,8 @@ export const vueSizes = {
 } satisfies NonNullable<OxlintConfig['overrides']>[number];
 
 /**
- * TypeScript files: a function stays within 88 lines, the slop check's limit. The slop check misses a
- * function whose signature runs over several lines, so lint checks every function. A test file and
- * a live check are lists of cases, so the limit leaves them out.
+ * TypeScript files: a function stays within 88 lines. A test file and a live check are lists of
+ * cases, so the limit leaves them out.
  */
 export const tsSizes = [
   { files: ['**/*.ts'], rules: { 'max-lines-per-function': ['error', { max: 88 }] } },
@@ -75,7 +73,7 @@ export const numbersOfCases = {
   rules: { 'magicians/no-magic-numbers': 'off' },
 } satisfies NonNullable<OxlintConfig['overrides']>[number];
 
-/** Oxlint settings for every package and SERVICE. Spread into `lint` in `vite.config.ts`. */
+/** Oxlint settings, to spread into `lint` in a `vite.config.ts`. */
 export const lint = {
   categories: { correctness: 'error', suspicious: 'error' },
   // With the `jsdoc` plugin, the correctness category checks each docblock: a generator's docblock
@@ -102,7 +100,7 @@ export const lint = {
     'vite-plus/prefer-vite-plus-imports': 'error',
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'typescript/restrict-template-expressions': ['error', { allowNumber: true }],
-    // The repository writes TSDoc, so a tag that TSDoc defines and JSDoc does not is known too.
+    // Knows each tag that TSDoc defines and JSDoc does not.
     'jsdoc/check-tag-names': [
       'error',
       {
@@ -130,7 +128,7 @@ export const lint = {
     // around it, and an arrow function that binds the `this` around it. A Vue `<script setup>`
     // block's functions are at its top level, so they are at module level.
     'unicorn/consistent-function-scoping': 'error',
-    // Everything is typed (TypeScript standards), so a value never takes `any`.
+    // A value never takes `any` (TypeScript standards).
     'typescript/no-explicit-any': 'error',
     // A type import is its own `import type` statement (TypeScript standards). An `import()` type
     // stays, as in a JSDoc type or a `typeof import()`.

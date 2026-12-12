@@ -1,7 +1,6 @@
 /**
- * The test setup every package's tests run with (see `createVitestConfig`): no test runs git in
- * the repository it runs from. A package whose own setup mocks `node:child_process` builds its
- * mock with `guardedChildProcess`, which keeps this guard.
+ * The test setup that `createVitestConfig` gives each test file: no test runs git in the
+ * repository it runs from. It mocks `node:child_process` with `guardedChildProcess`.
  */
 import { vi } from 'vite-plus/test';
 

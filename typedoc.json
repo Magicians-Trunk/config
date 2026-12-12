@@ -17,9 +17,8 @@
   "excludePrivate": true,
   "excludeInternal": true,
   "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
-  // Each kind but Property. The presets, such as lint and fmt, keep their satisfies types, since
-  // their users read them key by key, so TypeDoc lists each key of each preset as a property.
-  // Their TSDoc describes each preset as a whole.
+  // Each kind but Property. TypeDoc lists each key of a preset, such as lint and fmt, as a
+  // property, so a key needs no TSDoc of its own.
   "requiredToBeDocumented": [
     "Enum",
     "EnumMember",

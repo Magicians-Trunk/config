@@ -26,9 +26,8 @@ export const testGlobalSetup = [
 ];
 
 /**
- * The setup every test file runs with: no git in the repository. A Nuxt test project made with
- * `nuxtTestProject` doesn't extend `createVitestConfig`, so it lists these among its own setup
- * files.
+ * The setup that `createVitestConfig` gives each test file: no git in the repository.
+ * `nuxtTestProject` does not add it to a Nuxt test project.
  */
 export const testSetup = [noRepositoryGit];
 
@@ -57,10 +56,9 @@ const NUXT_UNDER_TEST = {
 
 /**
  * The packages that Node loads in a Nuxt test project, though a Nuxt module puts them on Nuxt's
- * transpile list. `defineVitestProject` sends that whole list through Vite. Nuxt UI puts reka-ui on
- * it, so Vite transformed each of reka-ui's 566 files, one request at a time, in the setup hook of
- * every test file. On a cold start under load, that took longer than the hook's 10 s. reka-ui
- * ships plain ES modules, which Node loads as it loads Vue.
+ * transpile list. `defineVitestProject` sends that whole list through Vite, one file at a time, in
+ * the setup hook of each test file. Nuxt UI puts reka-ui on it. reka-ui ships plain ES modules,
+ * which Node loads as it loads Vue.
  */
 const LOADED_BY_NODE = ['reka-ui'];
 
@@ -169,10 +167,8 @@ export function dropSuspenseNotice(log: string): boolean {
  * (`testGlobalSetup`), the setup every test file runs with (`testSetup`), and
  * `unshippedSourceMaps`. Vitest reads `onConsoleLog` only from the root config of a run, so this
  * config drops Vue's `<Suspense>` notice for each project of the package, and still hands each
- * other line to the package's own `onConsoleLog`. The worker count is Vitest's own, in CI too: Node counts a runner Pod's CPU
- * limit, so it follows the runner's size, and a Nuxt test project, which doesn't extend this
- * config, gets the same count, as Vitest needs to run them together. Each Nuxt test project is one
- * that `nuxtTestProject` made.
+ * other line to the package's own `onConsoleLog`. Each Nuxt test project is one that
+ * `nuxtTestProject` made.
  */
 export function createVitestConfig(overrides: ViteUserConfig = {}): ViteUserConfig {
   const projects = overrides.test?.projects?.map(checkedProject);

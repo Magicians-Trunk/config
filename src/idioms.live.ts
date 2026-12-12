@@ -4,8 +4,7 @@
  * Oxlint with `lint`, Oxfmt with `fmt`, or the slop check with `.aislop/config.yml`. A file that
  * keeps every idiom, in each form the page allows, must get no finding. The rules of the
  * `magicians` plugin have tests of their own, but Oxlint's and aislop's rules run only in their own
- * tools, so only this check shows that the config turns each one on. No test reads it (see
- * `live-checks.config.ts` at the root of the repository).
+ * tools, so only this check shows that the config turns each one on.
  */
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

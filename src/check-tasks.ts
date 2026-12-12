@@ -95,8 +95,7 @@ function workspaceRoot(from: string): string {
 
 /**
  * The package folder and the folders of every workspace package it depends on, at any depth. A
- * package with no `node_modules` yet, as one a pull just brought is until the next install, has no
- * linked dependencies.
+ * package with no `node_modules` has no linked dependencies.
  */
 function packageFolders(folder: string, found = new Set<string>()): Set<string> {
   if (found.has(folder)) {
@@ -123,9 +122,8 @@ function packageFolders(folder: string, found = new Set<string>()): Set<string> 
  * Vite Task definitions for a package's checks, cached on what they read: the package, every
  * workspace package it depends on, and the workspace's lockfile and root config. A change to any
  * of them runs the task again. The cache restores nothing but its output to the terminal.
- * `build` caches on the files that it reads, as Vite Task records them. A SERVICE's build uses
- * only part of the packages it depends on (never service-kit's CLI builder). A new build for a
- * change that it never reads makes a new image for nothing.
+ * `build` caches on the files that it reads, as Vite Task records them, since a SERVICE's build
+ * reads only part of the packages it depends on.
  */
 export function checkTasks<Name extends string>(
   packageFolder: string,
@@ -141,8 +139,8 @@ export function checkTasks(
     glob('!**/Chart.lock'),
     // Finder's folder settings: git ignores them, and they change whenever someone opens a folder.
     glob('!**/.DS_Store'),
-    // The worktree's own scratch, temp files and logs (AGENTS.md). A build lists the workspace
-    // root, so the folder appearing there, or a temp file a run leaves in it, rebuilt every SERVICE.
+    // The scratch folder at the workspace root. A build lists the root, so a file there would
+    // rebuild every SERVICE.
     glob('!.scratch/**'),
   ];
   const input = [

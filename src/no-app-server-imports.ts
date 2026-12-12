@@ -43,8 +43,8 @@ function checkAppImports(context: Context): Visitor {
 }
 
 /**
- * A Nuxt app's code runs in the browser, so it never imports its own `server/`. What the app and
- * the server both read, such as the contract, lives in `shared/`. Tests may drive the real server.
+ * A Nuxt app's code runs in the browser, so it never imports its own `server/`. The rule leaves
+ * out test files, which may drive the real server.
  */
 export const noAppServerImports = defineRule({
   meta: {

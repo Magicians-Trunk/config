@@ -1,4 +1,4 @@
-# Base for Python SERVICEs. Extend it from the SERVICE's own ruff.toml:
+# The base Ruff settings. A ruff.toml extends them with:
 #   extend = "../../node_modules/@magicians/config/ruff.toml"
 target-version = "py312"
 line-length = 100

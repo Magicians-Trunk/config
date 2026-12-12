@@ -1,6 +1,5 @@
 /**
  * What the live checks of this package share: a folder of samples, and a run of a real tool on it.
- * Only the live checks call it, so coverage leaves it out (see `vitest.config.ts`).
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';

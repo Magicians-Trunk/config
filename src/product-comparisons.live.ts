@@ -4,8 +4,7 @@
  * reported. `oxlint-disable-next-line` allows the one place under it, and the same comparison on
  * the next line is still reported. It allows a TSDoc block under it too, with the comparison on a
  * later line of the block, and a run of line comments under it. `oxlint-disable` at the top allows
- * a whole file. No test reads it
- * (see `live-checks.config.ts` at the root of the repository).
+ * a whole file.
  */
 import { rmSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';

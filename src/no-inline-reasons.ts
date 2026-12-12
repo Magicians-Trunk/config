@@ -54,13 +54,11 @@ function checkMenuItems(context: Context): Visitor {
 }
 
 /**
- * A disabled control never prints its reason inline: a menu item's reason is its tooltip. So no
- * object literal gives a native menu item a `sublabel`, which a Mac draws under its name. And none
- * gives an item that is off a `description`, which Nuxt UI draws under its label. An item is off
- * with `disabled: true`, `'aria-disabled': 'true'`, or `itemUnavailable`. Its reason goes in its
- * `title`. A
- * description that says what an item is, beside a `disabled` that changes, is not a reason. Tests
- * may build such items to show they are taken apart.
+ * A disabled control never prints its reason inline. So no object literal gives a native menu item
+ * a `sublabel`, which a Mac draws under its name. And none gives an item that is off a
+ * `description`, which Nuxt UI draws under its label. An item is off with `disabled: true`,
+ * `'aria-disabled': 'true'`, or `itemUnavailable`. A description beside a `disabled` that changes
+ * passes. The rule leaves out test files, which build such items to show they are taken apart.
  */
 export const noInlineReasons = defineRule({
   meta: {

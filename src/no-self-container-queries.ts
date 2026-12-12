@@ -130,8 +130,8 @@ function checkContainerQueries(context: Context): Visitor {
 /**
  * Rejects an element that is a container and asks its own size with a container variant, as
  * `@container flex-col @md:flex-row`: the query asks the boxes around it, so the row never comes.
- * Mark the box around it `@container` instead. The rule checks Vue templates, by element, and
- * every string of a script, as a class list there is.
+ * The rule checks Vue templates, by element, and every string of a script, as a class list there
+ * is.
  */
 export const noSelfContainerQueries = defineRule({
   meta: {

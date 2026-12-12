@@ -68,13 +68,11 @@ function checkTimeouts(context: Context): Visitor {
 }
 
 /**
- * No test, hook or Vitest config waits longer than Vitest's default. A test that needs longer
- * waits on something real, which it should fake or inject (Testing Standards). So this fails a
+ * No test, hook or Vitest config waits longer than Vitest's default. So this fails a
  * `testTimeout`, `hookTimeout` or `teardownTimeout` key, in a config or in `vi.setConfig`. It also
  * fails a timeout given to a test or a group, after its body or in its options, and one given to a
- * hook, where the test imports it from Vitest. A live check is not a test: it runs against real
- * infrastructure, in a session the owner allows (Testing Standards, Live checks), so the rule
- * leaves out each `*.live.ts`.
+ * hook, where the test imports it from Vitest. A live check runs against real infrastructure, so
+ * the rule leaves out each `*.live.ts`.
  */
 export const noRaisedTimeouts = defineRule({
   meta: {

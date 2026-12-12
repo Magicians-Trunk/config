@@ -1,6 +1,6 @@
 import type { OxfmtConfig } from 'vite-plus/fmt';
 
-/** Oxfmt settings for every package and SERVICE. Spread into `fmt` in `vite.config.ts`. */
+/** Oxfmt settings, to spread into `fmt` in a `vite.config.ts`. */
 export const fmt = {
   singleQuote: true,
   trailingComma: 'all',
@@ -9,7 +9,7 @@ export const fmt = {
   ignorePatterns: [
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
-    // Every .md is generated from Scrivener, or hand-written input to a tool.
+    // Ignores every Markdown file.
     '**/*.md',
     '**/dist/**',
     '**/coverage/**',

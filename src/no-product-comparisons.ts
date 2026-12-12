@@ -3,10 +3,7 @@ import type { Context, Ranged, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
 import { DEFAULT_PRODUCTS, productComparison } from './product-comparison.ts';
 
-/**
- * The endings of the files that the repository's Vitest configs and `live-checks.config.ts` pick
- * up: its tests, `*.test.ts`, and its live checks, `*.live.ts`.
- */
+/** The endings of the files that the rule leaves out: tests, `*.test.ts`, and live checks, `*.live.ts`. */
 const TEST_AND_LIVE_CHECK_ENDINGS: readonly string[] = ['.test.ts', '.live.ts'];
 
 /** A block comment's text without the `*` at the start of each line, so wrapped words join. */
@@ -97,10 +94,9 @@ function checkText(context: Context): Visitor {
  * Standards, No comparisons). So no string, comment or TSDoc block outside a test or a live check
  * matches {@link productComparison} for a brand of {@link DEFAULT_PRODUCTS}, or of the brands the
  * rule's options add, as in `['error', ['Acme']]`. It may still name a brand's own files, settings
- * and projects. Tests and live checks may quote a comparison to show that it is caught. A
- * comparison that the code needs, such as "matches VS Code's default, since we have none", takes
- * an `oxlint-disable` comment with its reason. A project's lint config turns the rule on for the
- * files it checks.
+ * and projects. Tests and live checks may quote a comparison to show that it is caught. An
+ * `oxlint-disable` comment allows a comparison that the code needs, such as "matches VS Code's
+ * default, since we have none".
  */
 export const noProductComparisons = defineRule({
   meta: {

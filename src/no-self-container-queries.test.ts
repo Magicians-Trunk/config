@@ -26,7 +26,7 @@ const selfQuery = (variant: string, where = '') => ({
   data: { variant, where },
 });
 
-/** The Diff as it was: the box that measures turned itself into a row, which never came. */
+/** A box that is a container and queries its own size, so its row never comes. */
 const OLD_DIFF = `<div class="flex flex-col">
   <div class="@container flex min-h-0 flex-1 flex-col @diff-commits-beside:flex-row">
     <nav class="max-h-48 w-full @diff-commits-beside:max-h-none @diff-commits-beside:w-48" />
@@ -34,7 +34,7 @@ const OLD_DIFF = `<div class="flex flex-col">
   </div>
 </div>`;
 
-/** The Diff fixed: the row sits inside the box it measures. */
+/** The row inside the box that it queries. */
 const FIXED_DIFF = `<div class="@container flex min-h-0 flex-1 flex-col">
   <div class="flex min-h-0 flex-1 flex-col @diff-commits-beside:flex-row">
     <nav class="max-h-48 w-full @diff-commits-beside:max-h-none @diff-commits-beside:w-48" />
