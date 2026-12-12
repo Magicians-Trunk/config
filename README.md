@@ -1,15 +1,26 @@
 # @magicians/config
-The shared opinionated configuration for Magicians Trunk projects. It holds the build, lint, format and test setup of TypeScript and Python projects. Its Oxlint plugin enforces The Trunk's own rules.
+The shared opinionated configuration for Magicians Trunk projects. It holds the build, lint, format and test setup of TypeScript and Python projects. It provides Oxlint plugins to enforce The Trunk's standards and rules.
+The entire point of this package is to make a lot of decisions without duplication.
+This means that you may find limited use outside of writing Magician's Trunk specific scripts, libraries or integrations, or working on trunk-created software itself. For a complete list of Trunk standards, see: The Magicians Trunk Internal Standards.
 
 ## Install @magicians/config
 The package is not on npm. Install it from its public Git repository, [Magicians-Trunk/config](https://github.com/Magicians-Trunk/config).
-NOTE: `pnpm` builds a package from a Git repository only when `allowBuilds` in `pnpm-workspace.yaml` names the package at its commit. pnpm stops, and prints the entry to add. Add the entry. Then run the command again.
+NOTE: `pnpm` builds a package from a Git repository only when `allowBuilds` in `pnpm-workspace.yaml` names the package at its commit.
+If pnpm stops and says to add an entry, add the entry then run the command again.
 ```
 pnpm add -D github:Magicians-Trunk/config
 ```
-The package assumes that your project runs the tasks of its `package.json` with Vite+, whose command is `vp`.
-Your project also needs `vite-plus` and `@vitest/coverage-v8`. Tests for Nuxt projects also need `@nuxt/test-utils` and `@vue/test-utils`.
-Add `"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"` to `devDependencies` in the project's `package.json` too. `vite-plus` brings its own vite, and vitest must use that one.
+
+## This Package's Opinions
+
+* This package assumes you have Vite+ on your path as `vp`.
+* Your project will need `vite-plus` if it uses Vite installed via `pnpm`.
+* Add `"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"` to `devDependencies` in the project's `package.json`. 
+* `vite-plus` brings its own vite, and vitest must use that one.
+* For test coverage, you will need `@vitest/coverage-v8`.
+* Tests for vue projects need `@vue/test-utils`.
+* Tests for Nuxt projects also need `@nuxt/test-utils`
+
 
 ## Set up a project
 
@@ -92,7 +103,7 @@ Your project's `tsconfig.json` extends `@magicians/config/tsconfig.json`.
 ### Disabled by Default
 The lint settings leave this rule off. A project turns it on in its `vite.config.ts`:
 
-* [`magicians/no-product-comparisons`](https://magicianstrunk.org/config/reference/api/src/oxlint-plugin/variables/noProductComparisons) - fails a string, a comment or a TSDoc block outside a test or a live check that defines the code by a product. It reports every "like VS Code" and every "as Scrivener's", and other wording that compares, such as "as Scrivener does", "matches VS Code's", "the way VS Code does", "similar to Scrivener" or "a Scrivener-like outline". A plain statement about a product passes, such as "Waits until Scrivener closes the project.", "Scrivener does not lock the file." or "Editors such as VS Code open the folder." It checks for Scrivener and VS Code by default. A project adds its own products in the rule's options. A comparison that the code needs stays, with an Oxlint disable comment and its reason, for one place or for the whole file. A string about a product's own format is one, such as "Saves the text as Scrivener's RTF." [`productComparison`](https://magicianstrunk.org/config/reference/api/src/product-comparison/functions/productComparison), from `@magicians/config/product-comparison`, gives the pattern that the rule uses.
+* [`magicians/no-product-comparisons`](https://magicianstrunk.org/config/reference/api/src/oxlint-plugin/variables/noProductComparisons) - fails a string, a comment or a TSDoc block outside a test or a live check that defines the code by a product. It checks for Scrivener and VS Code by default. A project adds its own products in the rule's options. [`productComparison`](https://magicianstrunk.org/config/reference/api/src/product-comparison/functions/productComparison) in `@magicians/config/product-comparison` gives the pattern that the rule uses.
 
 ## Develop @magicians/config
 The package checks itself with its own settings. Run each check in the package folder.
@@ -105,9 +116,9 @@ vp run build
 The build writes the JavaScript and the types of each export into `dist`. A copy that pnpm installs from Git builds `dist` when it installs.
 To make the reference in the package, run `vp run docs:reference`. It writes the reference from the TSDoc of each export into `docs/reference/api`.
 ### TypeScript Idiom Check
-The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint, Oxfmt and the slop check on samples that break each idiom. To run it, run this command from the root of the repository:
+The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint, Oxfmt and the slop check on samples that break each idiom. To run it:
 ```
-vp run live:check --project config
+vp run live:check
 ```
 
 ## License
