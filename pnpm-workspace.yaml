@@ -7,9 +7,9 @@ overrides:
   glob@<14.0.6: 14.0.6
   rimraf@2>glob: 7.2.3
   '@electron/asar@<4.0.0': 4.3.2
-  '@intlify/core@>=11.1.10 <11.4.22': 11.4.22
-  '@intlify/message-compiler@>=11.1.10 <11.4.22': 11.4.22
-  '@intlify/shared@>=11.1.10 <11.4.22': 11.4.22
+  '@intlify/core@>=11.1.10 <11.4.26': 11.4.26
+  '@intlify/message-compiler@>=11.1.10 <11.4.26': 11.4.26
+  '@intlify/shared@>=11.1.10 <11.4.26': 11.4.26
   hono@<4.13.16: 4.13.16
   ip-address@<=10.7.3: 10.7.4
   minimatch@<11.0.10: ^11.0.10
@@ -24,7 +24,7 @@ overrides:
   ws@>=8.0.0 <8.23.0: 8.23.0
   zod@<4.6.6: 4.6.6
   vite@*: 'npm:@voidzero-dev/vite-plus-core@8.3.8000'
-  vitest@*: '5.1.0'
+  vitest@*: '5.1.2'
 allowBuilds:
   '@parcel/watcher': true
   electron: true

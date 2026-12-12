@@ -80,6 +80,7 @@ Your project's `tsconfig.json` extends `@magicians/config/tsconfig.json`.
 * A temporary folder for each test run.
 * Git isolation, through [`@magicians/config/repository-git`](https://magicianstrunk.org/config/reference/api/src/repository-git).
 * Test setup for Nuxt and Vue.
+* No source map error for an installed package that ships no map, through [`unshippedSourceMaps`](https://magicianstrunk.org/config/reference/api/vitest/variables/unshippedSourceMaps).
 
 ### Check Tasks
 [`checkTasks`](https://magicianstrunk.org/config/reference/api/src/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads.

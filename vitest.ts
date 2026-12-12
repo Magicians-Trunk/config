@@ -1,5 +1,8 @@
-import { extname } from 'node:path';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Plugin } from 'vite-plus';
 import { defineConfig, mergeConfig } from 'vite-plus/test/config';
 import type {
   TestProjectConfiguration,
@@ -117,6 +120,36 @@ function checkedProject(project: TestProjectConfiguration): TestProjectConfigura
  */
 export const SUSPENSE_NOTICE = '<Suspense> is an experimental feature';
 
+/** A file's last line, when it names the file of its source map, as a built package writes it. */
+const MAP_FILE_COMMENT = /\n\/\/# sourceMappingURL=(?!data:)(\S+)\s*$/;
+
+/**
+ * The plugin that loads an installed package's file whose source-map comment names a map file that
+ * the package does not ship, such as @pnpm's packages, which publishing's tests inline. It drops the
+ * comment, so Vite never asks for the map, and logs no error for each file. Vite loads every other
+ * file as before: The Trunk's own code, and each package that ships its maps, keep their maps.
+ */
+export const unshippedSourceMaps = {
+  name: 'magicians:unshipped-source-maps',
+  /**
+   * Vite's load hook. For a file under `node_modules` whose comment names a map that is not there,
+   * it gives the file's code without the comment, and no map. For any other file it gives null,
+   * and Vite loads the file itself. `id` may end in a query, which it ignores.
+   */
+  async load(id: string) {
+    const file = id.replace(/\?.*$/, '');
+    if (!file.includes('/node_modules/')) {
+      return null;
+    }
+    const code = await readFile(file, 'utf8');
+    const named = MAP_FILE_COMMENT.exec(code)?.[1];
+    if (named === undefined || existsSync(join(dirname(file), named))) {
+      return null;
+    }
+    return { code: code.replace(MAP_FILE_COMMENT, '\n'), map: null };
+  },
+} satisfies Plugin;
+
 /** What Vitest calls with each piece of output a test logs. One it returns false for is not shown. */
 type ConsoleLogHandler = NonNullable<NonNullable<ViteUserConfig['test']>['onConsoleLog']>;
 
@@ -133,10 +166,10 @@ export function dropSuspenseNotice(log: string): boolean {
 
 /**
  * Vitest settings with the 100% coverage thresholds (Testing Standards), the run's own TMPDIR
- * (`testGlobalSetup`), and the setup every test file runs with (`testSetup`). Vitest reads
- * `onConsoleLog` only from the root config of a run, so this config drops Vue's `<Suspense>` notice
- * for each project of the package, and still hands each other line to the package's own
- * `onConsoleLog`. The worker count is Vitest's own, in CI too: Node counts a runner Pod's CPU
+ * (`testGlobalSetup`), the setup every test file runs with (`testSetup`), and
+ * `unshippedSourceMaps`. Vitest reads `onConsoleLog` only from the root config of a run, so this
+ * config drops Vue's `<Suspense>` notice for each project of the package, and still hands each
+ * other line to the package's own `onConsoleLog`. The worker count is Vitest's own, in CI too: Node counts a runner Pod's CPU
  * limit, so it follows the runner's size, and a Nuxt test project, which doesn't extend this
  * config, gets the same count, as Vitest needs to run them together. Each Nuxt test project is one
  * that `nuxtTestProject` made.
@@ -148,6 +181,7 @@ export function createVitestConfig(overrides: ViteUserConfig = {}): ViteUserConf
     dropSuspenseNotice(log) ? ownConsoleLog?.(log, type, entity) : false;
   return mergeConfig(
     defineConfig({
+      plugins: [unshippedSourceMaps],
       test: {
         include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
         globalSetup: testGlobalSetup,

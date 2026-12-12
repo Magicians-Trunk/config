@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { checkJob, testedAlready, testedTreeTitle } from './ci-tested.ts';
+import { ciJob, testedAlready, testedTreeTitle } from './ci-tested.ts';
 import type { Push } from './ci-tested.ts';
 
 /** A made-up push run: a batch's merge into main. */
@@ -28,15 +28,15 @@ const jobsOf = (run: number) => `/actions/runs/${run}/jobs?filter=latest&per_pag
 const annotationsOf = (job: number, page = 1) =>
   `/check-runs/${job}/annotations?per_page=100&page=${page}`;
 
-/** The notice in which a Check job records the tree that it checked out. */
+/** The notice in which a CI job records the tree that it checked out. */
 const notice = (message: string) => ({ title: testedTreeTitle, message });
 
-/** A lint warning, as any other annotation on a Check job. */
+/** A lint warning, as any other annotation on a CI job. */
 const warning = { title: 'Lint', message: 'Unused import.' };
 
 /**
  * The GitHub API of a batch's merge (parents `main` and `head`), whose pull request run 7 on the
- * batch's head has a Check job, 70, beside the job that ran before it.
+ * batch's head has a CI job, 70, beside the job that ran before it.
  */
 function batchMerge(conclusion: string | null, notes: object[]): Map<string, unknown> {
   return new Map<string, unknown>([
@@ -52,7 +52,7 @@ function batchMerge(conclusion: string | null, notes: object[]): Map<string, unk
       {
         jobs: [
           { id: 71, name: 'Still current', conclusion: 'success' },
-          { id: 70, name: checkJob, conclusion },
+          { id: 70, name: ciJob, conclusion },
         ],
       },
     ],
@@ -76,7 +76,7 @@ function fakeApi(answers: Map<string, unknown>, status = 200) {
 }
 
 describe('testedAlready', () => {
-  it('trusts a passed Check job on a parent whose one notice names the pushed tree', async () => {
+  it('trusts a passed CI job on a parent whose one notice names the pushed tree', async () => {
     const api = fakeApi(batchMerge('success', [warning, notice(tree)]));
     expect(await testedAlready(push, api.request)).toEqual({
       tested: true,
@@ -102,7 +102,7 @@ describe('testedAlready', () => {
     });
   });
 
-  it('does not trust a run whose Check job was skipped or failed', async () => {
+  it('does not trust a run whose CI job was skipped or failed', async () => {
     for (const conclusion of ['skipped', 'failure', null]) {
       const api = fakeApi(batchMerge(conclusion, [notice(tree)]));
       expect(await testedAlready(push, api.request)).toMatchObject({ tested: false });
@@ -112,12 +112,12 @@ describe('testedAlready', () => {
     }
   });
 
-  it('does not trust a Check job with no notice of its tree', async () => {
+  it('does not trust a CI job with no notice of its tree', async () => {
     const api = fakeApi(batchMerge('success', [warning]));
     expect(await testedAlready(push, api.request)).toMatchObject({ tested: false });
   });
 
-  it('does not trust a Check job with a second notice, which a step forged', async () => {
+  it('does not trust a CI job with a second notice, which a step forged', async () => {
     const api = fakeApi(batchMerge('success', [notice(tree), notice(tree)]));
     expect(await testedAlready(push, api.request)).toMatchObject({ tested: false });
   });
@@ -146,8 +146,8 @@ describe('testedAlready', () => {
       ['/git/commits/merge', { tree: { sha: tree }, parents: [{ sha: 7 }] }],
       ['/git/commits/merge', { tree: null, parents: [] }],
       [runsOn('head'), { workflow_runs: [{ id: 7, workflow_id: workflow }] }],
-      [jobsOf(7), { jobs: [{ id: 70, name: checkJob, conclusion: 1 }] }],
-      [jobsOf(7), { jobs: [{ id: 70, name: checkJob }] }],
+      [jobsOf(7), { jobs: [{ id: 70, name: ciJob, conclusion: 1 }] }],
+      [jobsOf(7), { jobs: [{ id: 70, name: ciJob }] }],
       [annotationsOf(70), [{ title: 3, message: tree }]],
       [annotationsOf(70), [{ title: null, message: null }]],
       [annotationsOf(70), { message: tree }],

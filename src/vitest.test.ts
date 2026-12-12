@@ -1,3 +1,4 @@
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { TestProjectInlineConfiguration } from 'vite-plus/test/config';
@@ -6,7 +7,31 @@ import {
   createVitestConfig,
   dropSuspenseNotice,
   nuxtTestProject,
+  unshippedSourceMaps,
 } from '../vitest.ts';
+
+/** The files of the made-up disk, by path, which the source-map plugin reads. */
+const disk = vi.hoisted(() => new Map<string, string>());
+
+/** The made-up folder of the made-up disk. */
+const DISK = join(sep, 'memory-disk');
+
+/**
+ * `node:fs` and `node:fs/promises`, which read a file under the made-up folder from `disk`. A
+ * read of any other file reaches the disk.
+ */
+vi.mock('node:fs', async (real) => {
+  const fs = await real<typeof import('node:fs')>();
+  const existsSync = (path: string) =>
+    path.startsWith(`${DISK}${sep}`) ? disk.has(path) : fs.existsSync(path);
+  return { ...fs, existsSync, default: { ...fs, existsSync } };
+});
+vi.mock('node:fs/promises', async (real) => {
+  const fs = await real<typeof import('node:fs/promises')>();
+  const readFile = async (path: string, encoding: BufferEncoding) =>
+    path.startsWith(`${DISK}${sep}`) ? (disk.get(path) ?? '') : fs.readFile(path, encoding);
+  return { ...fs, readFile, default: { ...fs, readFile } };
+});
 
 /** The transpile list that the fake defineVitestProject inlines. */
 const fake = vi.hoisted(() => ({ inlined: [] as (string | RegExp)[] }));
@@ -173,5 +198,55 @@ describe('nuxtTestProject', () => {
     await expect(nuxtTestProject({ test: { name: 'bare' } })).rejects.toThrow(
       'defineVitestProject made a Nuxt test project with no packages to inline.',
     );
+  });
+});
+
+describe('unshippedSourceMaps', () => {
+  /** The folder of an installed package on the made-up disk. */
+  const lib = join(DISK, 'node_modules', '@pnpm', 'reader', 'lib');
+
+  afterEach(() => disk.clear());
+
+  it('drops the comment of a package file whose map the package does not ship', async () => {
+    disk.set(join(lib, 'index.js'), 'export const read = 1;\n//# sourceMappingURL=index.js.map');
+
+    expect(await unshippedSourceMaps.load(join(lib, 'index.js'))).toEqual({
+      code: 'export const read = 1;\n',
+      map: null,
+    });
+  });
+
+  it('reads the file of a request with a query by its path', async () => {
+    disk.set(join(lib, 'index.js'), 'export const read = 1;\n//# sourceMappingURL=index.js.map\n');
+
+    expect(await unshippedSourceMaps.load(`${join(lib, 'index.js')}?v=1`)).toEqual({
+      code: 'export const read = 1;\n',
+      map: null,
+    });
+  });
+
+  it('leaves Vite to load a package file whose map the package ships', async () => {
+    disk.set(join(lib, 'index.js'), 'export const read = 1;\n//# sourceMappingURL=index.js.map');
+    disk.set(join(lib, 'index.js.map'), '{}');
+
+    expect(await unshippedSourceMaps.load(join(lib, 'index.js'))).toBeNull();
+  });
+
+  it('leaves Vite to load a package file with its map inline, or with no map', async () => {
+    disk.set(join(lib, 'inline.js'), 'export {};\n//# sourceMappingURL=data:application/json,{}');
+    disk.set(join(lib, 'plain.js'), 'export {};\n');
+
+    expect(await unshippedSourceMaps.load(join(lib, 'inline.js'))).toBeNull();
+    expect(await unshippedSourceMaps.load(join(lib, 'plain.js'))).toBeNull();
+  });
+
+  it("leaves Vite to load The Trunk's own code, whatever its comment names", async () => {
+    disk.set(join(DISK, 'src', 'main.ts'), 'export {};\n//# sourceMappingURL=main.js.map');
+
+    expect(await unshippedSourceMaps.load(join(DISK, 'src', 'main.ts'))).toBeNull();
+  });
+
+  it('is a plugin of every package config', () => {
+    expect(createVitestConfig().plugins).toContain(unshippedSourceMaps);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Whether CI already tested the tree of a push to main. A batch's merge into main has the tree of
- * the batch's head, which its pull request run just tested. CI's Check job records the tree that it
- * checked out as a notice, and this finds a passed Check job of the same workflow, on a parent of
+ * the batch's head, which its pull request run just tested. CI's `CI` job records the tree that it
+ * checked out as a notice, and this finds a passed `CI` job of the same workflow, on a parent of
  * the pushed commit, whose one such notice names the pushed commit's tree.
  */
 
@@ -25,9 +25,9 @@ export interface Tested {
 }
 
 /** The name of the job that runs CI's checks, in `.github/workflows/ci.yml`. */
-export const checkJob = 'Check';
+export const ciJob = 'CI';
 
-/** The title of the notice in which the Check job records the tree that it checked out. */
+/** The title of the notice in which the `CI` job records the tree that it checked out. */
 export const testedTreeTitle = 'Tested tree';
 
 /** GitHub's largest page. */
@@ -143,7 +143,7 @@ async function annotations(push: Push, id: number, request: typeof fetch): Promi
 }
 
 /**
- * The trees that a passed Check job of `run` says that it tested. It says so in one notice, so
+ * The trees that a passed `CI` job of `run` says that it tested. It says so in one notice, so
  * more than one means that a step forged one, and the run is not trusted.
  */
 async function testedTrees(push: Push, run: WorkflowRun, request: typeof fetch): Promise<string[]> {
@@ -153,11 +153,11 @@ async function testedTrees(push: Push, run: WorkflowRun, request: typeof fetch):
     isJobList,
     request,
   );
-  const check = jobs.find((job) => job.name === checkJob && job.conclusion === 'success');
-  if (check === undefined) {
+  const ci = jobs.find((job) => job.name === ciJob && job.conclusion === 'success');
+  if (ci === undefined) {
     return [];
   }
-  return (await annotations(push, check.id, request))
+  return (await annotations(push, ci.id, request))
     .filter((annotation) => annotation.title === testedTreeTitle)
     .map((annotation) => annotation.message);
 }
