@@ -14,6 +14,8 @@ export default createVitestConfig({
         // The node commands that check-tasks runs, which end their process with its exit code.
         'check-tasks/every-command-main.ts',
         'check-tasks/vitest-run-main.ts',
+        // The command that writes the rules page, which runs Oxlint.
+        'lint/rules-page-main.ts',
       ],
     },
   },

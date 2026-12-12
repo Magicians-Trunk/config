@@ -3,6 +3,7 @@ import { babelParse, parse, walk } from 'vue/compiler-sfc';
 import type { SFCTemplateBlock } from 'vue/compiler-sfc';
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { ruleUrl } from '../rule-url.ts';
 
 /** Tailwind's `@container`, named (`@container/main`) or not. */
 const CONTAINER = /^@container(?:\/\S+)?$/;
@@ -131,12 +132,27 @@ function checkContainerQueries(context: Context): Visitor {
  * Rejects an element that is a container and asks its own size with a container variant, as
  * `@container flex-col @md:flex-row`: the query asks the boxes around it, so the row never comes.
  * The rule checks Vue templates, by element, and every string of a script, as a class list there
- * is.
+ * is. Mark the box around it `@container` instead.
+ *
+ * @example
+ * Fails, in a Vue template:
+ * ```vue
+ * <div class="@container flex flex-col @md:flex-row" />
+ * ```
+ * Passes:
+ * ```vue
+ * <div class="@container">
+ *   <div class="flex flex-col @md:flex-row" />
+ * </div>
+ * ```
  */
 export const noSelfContainerQueries = defineRule({
   meta: {
     type: 'problem',
-    docs: { description: 'Disallow a container variant on the element that is the container' },
+    docs: {
+      description: 'Disallow a container variant on the element that is the container',
+      url: ruleUrl('no-self-container-queries'),
+    },
     schema: [],
     messages: {
       selfQuery:

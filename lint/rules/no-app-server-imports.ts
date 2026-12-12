@@ -1,6 +1,7 @@
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { ruleUrl } from '../rule-url.ts';
 
 /** The folder that holds the nearest `app/` above `file`, or undefined outside one. */
 function appOwner(file: string): string | undefined {
@@ -43,13 +44,26 @@ function checkAppImports(context: Context): Visitor {
 }
 
 /**
- * A Nuxt app's code runs in the browser, so it never imports its own `server/`. The rule leaves
- * out test files, which may drive the real server.
+ * A Nuxt app's code runs in the browser, so it never imports its own `server/`. The rule leaves out
+ * test files, which may drive the real server. Code that both read goes in `shared/`.
+ *
+ * @example
+ * Fails, in `services/notes/app/pages/index.vue`:
+ * ```ts
+ * import { contract } from '../../server/contract.ts';
+ * ```
+ * Passes:
+ * ```ts
+ * import { contract } from '#shared/contract.ts';
+ * ```
  */
 export const noAppServerImports = defineRule({
   meta: {
     type: 'problem',
-    docs: { description: "Disallow an import in app code from its own Nuxt app's server/" },
+    docs: {
+      description: "Disallow an import in app code from its own Nuxt app's server/",
+      url: ruleUrl('no-app-server-imports'),
+    },
     schema: [],
     messages: {
       appServer: 'app/ cannot import from server/. Move what both read into shared/.',

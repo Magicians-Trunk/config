@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
+import { ruleUrl } from '../rule-url.ts';
 
 function workspaceRoot(file: string): string | undefined {
   for (let dir = dirname(file); ; dir = dirname(dir)) {
@@ -105,11 +106,25 @@ function checkAllBoundaries(context: Context): Visitor {
  * SERVICEs talk over their TRANSPORT LAYERS, so code outside a SERVICE never imports code from
  * inside it. Each subfolder of `services` is a boundary of its own. The rule's option adds top-level folders of the workspace whose subfolders are boundaries
  * too, as in `['error', ['apps']]`.
+ *
+ * @example
+ * Fails, in `services/alpha/src/index.ts`:
+ * ```ts
+ * import { db } from '../../beta/src/db.ts';
+ * ```
+ * Passes:
+ * ```ts
+ * import { db } from '../db/client.ts';
+ * import { contract } from '@magicians/kit';
+ * ```
  */
 export const noCrossBoundaryImports = defineRule({
   meta: {
     type: 'problem',
-    docs: { description: 'Disallow an import of code from across a set of boundary paths' },
+    docs: {
+      description: 'Disallow an import of code from across a set of boundary paths',
+      url: ruleUrl('no-cross-boundary-imports'),
+    },
     schema: [
       {
         type: 'array',

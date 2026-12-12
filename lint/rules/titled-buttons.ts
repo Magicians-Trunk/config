@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'vue/compiler-sfc';
 import type { SFCTemplateBlock } from 'vue/compiler-sfc';
 import { defineRule } from 'vite-plus/lint/plugins';
+import { ruleUrl } from '../rule-url.ts';
 
 /** What a person presses: a button, or a link, native or Nuxt UI's. */
 const PRESSED = new Set(['button', 'UButton', 'a', 'ULink', 'NuxtLink']);
@@ -65,11 +66,27 @@ function componentLines(filename: string, text: string) {
  * Every button and link in a Vue template has a tooltip, as the frontend standard's "Tooltips say
  * why" asks: a `title`, or a tooltip around it. A skip link is the one exception. Oxlint never
  * lints a component with no `<script>` block, so the rule never checks it.
+ *
+ * @example
+ * Fails, in a Vue template:
+ * ```vue
+ * <button>Open</button>
+ * ```
+ * Passes:
+ * ```vue
+ * <button title="Opens the project">Open</button>
+ * <UTooltip text="Restarts the VM">
+ *   <UButton label="Restart" />
+ * </UTooltip>
+ * ```
  */
 export const titledButtons = defineRule({
   meta: {
     type: 'problem',
-    docs: { description: 'Require every button and link in a Vue template to have a tooltip' },
+    docs: {
+      description: 'Require every button and link in a Vue template to have a tooltip',
+      url: ruleUrl('titled-buttons'),
+    },
     schema: [],
     messages: {
       untitled:

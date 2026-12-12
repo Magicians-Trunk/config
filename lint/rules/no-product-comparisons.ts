@@ -2,6 +2,7 @@ import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, Ranged, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
 import { DEFAULT_PRODUCTS, productComparison } from './product-comparison.ts';
+import { ruleUrl } from '../rule-url.ts';
 
 /** The endings of the files that the rule leaves out: tests, `*.test.ts`, and live checks, `*.live.ts`. */
 const TEST_AND_LIVE_CHECK_ENDINGS: readonly string[] = ['.test.ts', '.live.ts'];
@@ -97,12 +98,23 @@ function checkText(context: Context): Visitor {
  * and projects. Tests and live checks may quote a comparison to show that it is caught. An
  * `oxlint-disable` comment allows a comparison that the code needs, such as "matches VS Code's
  * default, since we have none".
+ *
+ * @example
+ * Fails:
+ * ```ts
+ * const help = 'Folders work as in Scrivener.';
+ * ```
+ * Passes:
+ * ```ts
+ * const help = 'Waits until Scrivener closes the project.';
+ * ```
  */
 export const noProductComparisons = defineRule({
   meta: {
     type: 'problem',
     docs: {
       description: 'Disallow a string or comment that compares the code with another product',
+      url: ruleUrl('no-product-comparisons'),
     },
     schema: [{ type: 'array', items: { type: 'string' }, uniqueItems: true }],
     messages: {

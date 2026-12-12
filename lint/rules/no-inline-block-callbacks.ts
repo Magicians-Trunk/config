@@ -3,6 +3,7 @@ import type { Context, ESTree, Scope, Variable, Visitor } from 'vite-plus/lint/p
 import { vitestCall } from './vitest-callee.ts';
 import type { VitestCall } from './vitest-callee.ts';
 import { inSetupBlock } from './vue-setup-block.ts';
+import { ruleUrl } from '../rule-url.ts';
 
 type Callback = ESTree.ArrowFunctionExpression | ESTree.Function;
 
@@ -247,11 +248,32 @@ function checkCallbacks(context: Context): Visitor {
  *
  * In a test file, a `*.test.ts`, a callback passed to any call stays inline: the test helpers
  * take their bodies as Vitest's own calls do.
+ *
+ * @example
+ * Fails:
+ * ```ts
+ * items.forEach((item) => {
+ *   console.warn(item.name);
+ *   count(item);
+ * });
+ * ```
+ * Passes:
+ * ```ts
+ * function report(item: Item) {
+ *   console.warn(item.name);
+ *   count(item);
+ * }
+ * items.forEach(report);
+ * const names = items.map((item) => item.name);
+ * ```
  */
 export const noInlineBlockCallbacks = defineRule({
   meta: {
     type: 'suggestion',
-    docs: { description: 'Disallow a callback with a block body written inline in a call' },
+    docs: {
+      description: 'Disallow a callback with a block body written inline in a call',
+      url: ruleUrl('no-inline-block-callbacks'),
+    },
     schema: [],
     messages: {
       named:

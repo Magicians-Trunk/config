@@ -1,5 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { ruleUrl } from '../rule-url.ts';
 
 /** Whether a statement is at a module's top level: in the module itself, or exported from it. */
 function atModuleLevel(statement: ESTree.Node) {
@@ -42,12 +43,28 @@ function checkConsts(context: Context): Visitor {
  * through `satisfies` or `as` stays for the same reason. An arrow inside a function, a block or
  * another value, such as an object, stays. So does any arrow in a `.vue` file, whose
  * `<script setup>` block's functions belong to each component instance.
+ *
+ * @example
+ * Fails:
+ * ```ts
+ * const grow = (n: number) => {
+ *   return n + 1;
+ * };
+ * ```
+ * Passes:
+ * ```ts
+ * function grow(n: number) {
+ *   return n + 1;
+ * }
+ * const double = (n: number) => n * 2;
+ * ```
  */
 export const noBlockArrowConsts = defineRule({
   meta: {
     type: 'suggestion',
     docs: {
       description: 'Disallow a module-level const that holds an arrow function with a block body',
+      url: ruleUrl('no-block-arrow-consts'),
     },
     schema: [],
     messages: {

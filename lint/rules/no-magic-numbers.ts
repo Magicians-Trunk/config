@@ -1,5 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { ruleUrl } from '../rule-url.ts';
 
 /** The parents that give a number a name: a variable, and an object's property. */
 const NAMING_PARENTS = new Set(['VariableDeclarator', 'Property']);
@@ -165,13 +166,29 @@ function checkNumbers(context: Context): Visitor {
  * `ignore` option lists.
  *
  * Unlike Oxlint's rule, a number anywhere in the value of a `const` at the top level of a module
- * stays, as `48` does in `export const LARGEST_SECRET = 48 * 1024`: the const is its name. A
- * number in a function within that value does not.
+ * stays, as `48` does in `export const LARGEST_SECRET = 48 * 1024`: the const is its name. A number
+ * in a function within that value does not. `lint` gives `ignore` the numbers that mean the same
+ * everywhere, such as 0, 1, 1024 and each HTTP status. It turns the rule off in tests, fixtures,
+ * live checks, stories and playgrounds, which hold the numbers of their cases.
+ *
+ * @example
+ * Fails:
+ * ```ts
+ * wait(1500);
+ * ```
+ * Passes:
+ * ```ts
+ * const RETRY_DELAY = 1500;
+ * wait(RETRY_DELAY);
+ * ```
  */
 export const noMagicNumbers = defineRule({
   meta: {
     type: 'suggestion',
-    docs: { description: 'Disallow a number that carries meaning with no name' },
+    docs: {
+      description: 'Disallow a number that carries meaning with no name',
+      url: ruleUrl('no-magic-numbers'),
+    },
     schema: [
       {
         type: 'object',

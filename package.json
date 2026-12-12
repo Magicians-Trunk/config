@@ -9,6 +9,7 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@11.13.1",
   "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with the SERVICE boundary rule.",
+  "homepage": "https://magicianstrunk.org/config",
   "exports": {
     "./typescript/tsconfig.json": "./typescript/tsconfig.json",
     "./format": {
@@ -40,7 +41,8 @@
       "default": "./dist/check-tasks/check-tasks.js"
     },
     "./python/ruff.toml": "./python/ruff.toml",
-    "./python/pyrightconfig.json": "./python/pyrightconfig.json"
+    "./python/pyrightconfig.json": "./python/pyrightconfig.json",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -81,11 +83,12 @@
         "default": "./dist/check-tasks/check-tasks.js"
       },
       "./python/ruff.toml": "./python/ruff.toml",
-      "./python/pyrightconfig.json": "./python/pyrightconfig.json"
+      "./python/pyrightconfig.json": "./python/pyrightconfig.json",
+      "./package.json": "./package.json"
     }
   },
   "scripts": {
-    "docs:reference": "typedoc",
+    "docs:reference": "node lint/rules-page-main.ts && typedoc",
     "format": "vp fmt",
     "prepack": "vp run build",
     "slop:check": "aislop ci",

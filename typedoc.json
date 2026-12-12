@@ -17,6 +17,8 @@
   "exclude": ["**/*.test.ts"],
   "tsconfig": "tsconfig.build.json",
   "plugin": ["typedoc-plugin-markdown"],
+  // The rules page, which lint/rules-page-main.ts writes before TypeDoc runs.
+  "projectDocuments": ["docs/reference/lint-rules.md"],
   "out": "docs/reference/api",
   "readme": "none",
   "excludePrivate": true,

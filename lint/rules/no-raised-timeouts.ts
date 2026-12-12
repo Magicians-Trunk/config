@@ -1,6 +1,7 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
 import { vitestCall } from './vitest-callee.ts';
+import { ruleUrl } from '../rule-url.ts';
 
 /** The keys of Vitest's config, and of `vi.setConfig`, that change how long it waits. */
 const CONFIG_TIMEOUTS = new Set(['testTimeout', 'hookTimeout', 'teardownTimeout']);
@@ -68,16 +69,35 @@ function checkTimeouts(context: Context): Visitor {
 }
 
 /**
- * No test, hook or Vitest config waits longer than Vitest's default. So this fails a
- * `testTimeout`, `hookTimeout` or `teardownTimeout` key, in a config or in `vi.setConfig`. It also
- * fails a timeout given to a test or a group, after its body or in its options, and one given to a
- * hook, where the test imports it from Vitest. A live check runs against real infrastructure, so
- * the rule leaves out each `*.live.ts`.
+ * No test, hook or Vitest config waits longer than Vitest's default. So this fails a `testTimeout`,
+ * `hookTimeout` or `teardownTimeout` key, in a config or in `vi.setConfig`. It also fails a timeout
+ * given to a test or a group, after its body or in its options, and one given to a hook, where the
+ * test imports it from Vitest. A live check runs against real infrastructure, so the rule leaves
+ * out each `*.live.ts`. Fake or inject what the test waits on, and keep the default.
+ *
+ * @example
+ * Fails, in a test:
+ * ```ts
+ * import { it } from 'vite-plus/test';
+ * it('starts', async () => {
+ *   await start();
+ * }, 30_000);
+ * ```
+ * Passes:
+ * ```ts
+ * import { it } from 'vite-plus/test';
+ * it('starts', async () => {
+ *   await start(fakeClock);
+ * });
+ * ```
  */
 export const noRaisedTimeouts = defineRule({
   meta: {
     type: 'problem',
-    docs: { description: "Disallow a timeout longer than Vitest's default, in a test or a config" },
+    docs: {
+      description: "Disallow a timeout longer than Vitest's default, in a test or a config",
+      url: ruleUrl('no-raised-timeouts'),
+    },
     schema: [],
     messages: {
       raised:

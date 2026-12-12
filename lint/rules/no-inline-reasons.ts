@@ -1,5 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { ruleUrl } from '../rule-url.ts';
 
 /** What makes an item, in an object literal, always unavailable: a literal true. */
 const OFF = new Set(['disabled', 'aria-disabled']);
@@ -58,12 +59,28 @@ function checkMenuItems(context: Context): Visitor {
  * a `sublabel`, which a Mac draws under its name. And none gives an item that is off a
  * `description`, which Nuxt UI draws under its label. An item is off with `disabled: true`,
  * `'aria-disabled': 'true'`, or `itemUnavailable`. A description beside a `disabled` that changes
- * passes. The rule leaves out test files, which build such items to show they are taken apart.
+ * passes. The rule leaves out test files, which build such items to show they are taken apart. The
+ * reason goes in the item's `title`, as its tooltip, or in a native item's `toolTip`.
+ *
+ * @example
+ * Fails:
+ * ```ts
+ * const item = { label: 'Start', enabled: false, sublabel: why };
+ * const entry = { label: 'Merge', disabled: true, description: 'Commit first' };
+ * ```
+ * Passes:
+ * ```ts
+ * const item = { label: 'Start', enabled: false, toolTip: why };
+ * const entry = { label: 'Merge', title: why, ...itemUnavailable(why, run) };
+ * ```
  */
 export const noInlineReasons = defineRule({
   meta: {
     type: 'problem',
-    docs: { description: "Disallow a menu item's reason drawn as text: sublabel, or description" },
+    docs: {
+      description: "Disallow a menu item's reason drawn as text: sublabel, or description",
+      url: ruleUrl('no-inline-reasons'),
+    },
     schema: [],
     messages: {
       underName:
