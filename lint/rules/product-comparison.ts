@@ -1,6 +1,3 @@
-/** The brands that `magicians/no-product-comparisons` always checks for. Its options add more. */
-export const DEFAULT_PRODUCTS: readonly string[] = ['Scrivener', 'VS Code'];
-
 /** A brand name as a pattern: its special characters escaped, and any run of spaces in it as one. */
 function brandPattern(brand: string): string {
   return brand
@@ -11,15 +8,21 @@ function brandPattern(brand: string): string {
 }
 
 /**
- * Words that define the code by a brand: "like VS Code", "unlike Scrivener", "than Scrivener",
- * "matches VS Code's", "similar to Scrivener", "a Scrivener-like outline", "as in VS Code", "as
- * does Scrivener", "the same way VS Code does", "the way Scrivener writes it", "the way VS Code
- * would", "as Scrivener's Compile saves the settings", "as Scrivener writes it", also at the start
- * of a sentence, "as VS Code would", and "as Scrivener does" or "as VS Code." with a mark or the
- * text's end, also after a name. A plain statement about the brand does not match, such as "Waits
- * until Scrivener closes the project.", "Scrivener does not lock the file.", "As Scrivener does not
- * lock the file, it reads it.", "Opens the file as Scrivener if it is installed." or "Editors such
- * as VS Code open the folder."
+ * Words that define the code by a brand. These match:
+ *
+ * - "like VS Code", "unlike Scrivener", "than Scrivener", "matches VS Code's" and "similar to
+ *   Scrivener".
+ * - "a Scrivener-like outline", "as in VS Code" and "as does Scrivener".
+ * - "the same way VS Code does", "the way Scrivener writes it" and "the way VS Code would".
+ * - "as Scrivener's Compile saves the settings" and "as Scrivener writes it", also at the start of
+ *   a sentence.
+ * - "as VS Code would", and "as Scrivener does" or "as VS Code." with a mark or the text's end,
+ *   also after a name.
+ *
+ * A plain statement about the brand does not match. Examples are "Waits until Scrivener closes the
+ * project.", "Scrivener does not lock the file." and "As Scrivener does not lock the file, it reads
+ * it.". "Opens the file as Scrivener if it is installed." and "Editors such as VS Code open the
+ * folder." do not match either.
  */
 export function productComparison(brand: string): RegExp {
   const brandName = brandPattern(brand);
@@ -27,16 +30,16 @@ export function productComparison(brand: string): RegExp {
   const name = String.raw`${brandName}(?!\w)`;
   // "such as" gives an example, so no "as" form counts after "such".
   const as = String.raw`(?<!\bsuch\s+)\bas\s+`;
-  // Does or did, unless "not" and a further word follow, as in a cause; and doesn't or didn't,
-  // unless a further word follows.
+  // Does or did, unless "not" and a further word follow, as in a cause. Doesn't or didn't, unless a
+  // further word follows.
   const doesOrDid = String.raw`(?:does|did)\b(?!\s+not\s+\w)|(?:doesn|didn)['’]t(?!\s*\w)`;
   // Would, and wouldn't unless a further word follows.
   const would = String.raw`would\b|wouldn['’]t(?!\s*\w)`;
   // A verb with it or them, as in "writes it". A conjunction before it ends the form, as in "if it".
   const conjunction = String.raw`(?:if|when|so|and|or|but|since|while|because|until|unless|once|before|after)\b`;
   const verbIt = String.raw`(?!${conjunction})\w+\s+(?:it|them)\b`;
-  // After "as <brand>": does or did; would; a verb with it or them, also at the start of a sentence;
-  // or a mark or the end of the text, also after a name.
+  // What follows "as <brand>". It is does or did, would, or a verb with it or them, also at the
+  // start of a sentence. It can also be a mark or the end of the text, also after a name.
   const asBrandEnds = String.raw`(?=\s+(?:${doesOrDid}|${would}|${verbIt})|\s*(?:[.,;:!?)]|$))`;
   return new RegExp(
     [
@@ -50,13 +53,3 @@ export function productComparison(brand: string): RegExp {
     'i',
   );
 }
-
-/**
- * A comparison with any brand of {@link DEFAULT_PRODUCTS}. It and the
- * `magicians/no-product-comparisons` lint rule both build their patterns with
- * {@link productComparison}, so both match the same words.
- */
-export const PRODUCT_COMPARISON = new RegExp(
-  DEFAULT_PRODUCTS.map((brand) => productComparison(brand).source).join('|'),
-  'i',
-);

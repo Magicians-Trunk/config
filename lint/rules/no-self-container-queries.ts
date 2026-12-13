@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { babelParse, parse, walk } from 'vue/compiler-sfc';
-import type { SFCTemplateBlock } from 'vue/compiler-sfc';
+import { babelParse, walk } from 'vue/compiler-sfc';
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { templateOfFirstScript } from './vue-template.ts';
+import type { TemplateElement, TemplateRoot } from './vue-template.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** Tailwind's `@container`, named (`@container/main`) or not. */
@@ -11,8 +11,8 @@ const CONTAINER = /^@container(?:\/\S+)?$/;
 const VARIANT = /^@[^\s:]+:/;
 
 /**
- * The container variant among one element's classes, where they also make it a container: a
- * container query measures only the boxes around an element, never the element itself, so the
+ * The container variant among one element's classes, where they also make it a container. A
+ * container query measures only the boxes around an element, never the element itself. So the
  * variant never matches the size the class list means.
  */
 function selfQuery(classes: string[]): string | undefined {
@@ -45,14 +45,8 @@ function stringsIn(expression: string): string[] {
   return found;
 }
 
-/** A parsed template, and what is in it. */
-type Root = NonNullable<SFCTemplateBlock['ast']>;
-type Node = Root | Root['children'][number];
-/** An element of a template: a node with attributes and directives. */
-type Element = Extract<Node, { props: unknown }>;
-
 /** The classes that one attribute or directive gives: a `class`, or a bound `:class`. */
-function classesOfProp(prop: Element['props'][number]): string[] {
+function classesOfProp(prop: TemplateElement['props'][number]): string[] {
   if (!('exp' in prop)) {
     return prop.name === 'class' ? [prop.value?.content ?? ''] : [];
   }
@@ -61,14 +55,14 @@ function classesOfProp(prop: Element['props'][number]): string[] {
 }
 
 /** The classes of one element: its `class`, and the strings of its bound `:class`. */
-function classesOf({ props }: Element): string[] {
+function classesOf({ props }: TemplateElement): string[] {
   return props.flatMap(classesOfProp);
 }
 
 /** Each element in a template that queries itself, with its line in the file and the variant. */
-function templateHits(root: Root): { line: number; variant: string }[] {
+function templateHits(root: TemplateRoot): { line: number; variant: string }[] {
   const hits: { line: number; variant: string }[] = [];
-  const visit = (parent: Root | Element) => {
+  const visit = (parent: TemplateRoot | TemplateElement) => {
     for (const node of parent.children) {
       if (!('props' in node)) {
         continue;
@@ -82,20 +76,6 @@ function templateHits(root: Root): { line: number; variant: string }[] {
   };
   visit(root);
   return hits;
-}
-
-/**
- * The template's hits, for the first `<script>` block of a component only: Oxlint visits each
- * block, and reads none of the template, so the rule reads the file for it once.
- */
-function componentHits(filename: string, text: string) {
-  const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename });
-  const blocks = [descriptor.script, descriptor.scriptSetup].filter((block) => block !== null);
-  const first = blocks.toSorted((a, b) => a.loc.start.offset - b.loc.start.offset)[0];
-  if (!descriptor.template?.ast || first!.content.trim() !== text.trim()) {
-    return [];
-  }
-  return templateHits(descriptor.template.ast);
 }
 
 /** Reports each element that queries its own container, in a template or in a class string. */
@@ -113,7 +93,8 @@ function checkContainerQueries(context: Context): Visitor {
       if (!context.filename.endsWith('.vue')) {
         return;
       }
-      for (const { line, variant } of componentHits(context.filename, context.sourceCode.text)) {
+      const template = templateOfFirstScript(context.filename, context.sourceCode.text);
+      for (const { line, variant } of template ? templateHits(template) : []) {
         report(node, variant, ` (template line ${line})`);
       }
     },
@@ -130,7 +111,8 @@ function checkContainerQueries(context: Context): Visitor {
 
 /**
  * Rejects an element that is a container and asks its own size with a container variant, as
- * `@container flex-col @md:flex-row`: the query asks the boxes around it, so the row never comes.
+ * `@container flex-col @md:flex-row` does. The query asks the boxes around it, so the row never
+ * comes.
  * The rule checks Vue templates, by element, and every string of a script, as a class list there
  * is. Mark the box around it `@container` instead.
  *

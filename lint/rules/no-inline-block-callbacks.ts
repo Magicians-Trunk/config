@@ -1,6 +1,7 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Scope, Variable, Visitor } from 'vite-plus/lint/plugins';
-import { vitestCall } from './vitest-callee.ts';
+import { wrapped } from './type-wrappers.ts';
+import { VITEST_HOOKS, VITEST_TESTS, vitestCall } from './vitest-callee.ts';
 import type { VitestCall } from './vitest-callee.ts';
 import { inSetupBlock } from './vue-setup-block.ts';
 import { ruleUrl } from '../rule-url.ts';
@@ -17,27 +18,8 @@ const PER_CALL_SCOPES = new Set<Scope['type']>([
   'class-static-block',
 ]);
 
-/** The Vitest functions whose bodies stay inline: tests, groups of them, and their hooks. */
-const TEST_FRAMEWORK = new Set([
-  'describe',
-  'it',
-  'test',
-  'beforeEach',
-  'afterEach',
-  'beforeAll',
-  'afterAll',
-]);
-
 /** The calls of `vi` whose bodies stay inline: the module mocks, and what they hoist. */
 const VI_CALLS = new Set(['mock', 'doMock', 'hoisted']);
-
-/** The nodes that only give an expression a type: `as`, `satisfies`, `!` and `<Type>`. */
-const TYPE_WRAPPERS = new Set([
-  'TSAsExpression',
-  'TSSatisfiesExpression',
-  'TSNonNullExpression',
-  'TSTypeAssertion',
-]);
 
 /** The nodes where a name stands for a type, or for a value's type, and not for a value. */
 const TYPE_PLACES = new Set([
@@ -46,15 +28,6 @@ const TYPE_PLACES = new Set([
   'TSClassImplements',
   'TSInterfaceHeritage',
 ]);
-
-/** A node with any type wrappers around it: `(run as Run)` for `run`. */
-function wrapped(node: ESTree.Node): ESTree.Node {
-  let outer = node;
-  while (outer.parent !== null && TYPE_WRAPPERS.has(outer.parent.type)) {
-    outer = outer.parent;
-  }
-  return outer;
-}
 
 /** The call or `new` that takes a node as an argument, as `list.map(callback)` takes `callback`. */
 function takenBy(node: ESTree.Node) {
@@ -69,9 +42,9 @@ function takenBy(node: ESTree.Node) {
 }
 
 /**
- * The call a callback is passed to: as an argument, or as a property, a method, a getter or a
- * setter of an object, or an element of an array, that is an argument, at any depth. It says
- * whether the callback is in such an object or array.
+ * The call a callback is passed to, as an argument, at any depth. The callback can be the argument
+ * itself, or a property, a method, a getter or a setter of an object that is one. It can also be an
+ * element of an array that is one. It says whether the callback is in such an object or array.
  */
 function passedTo(node: Callback) {
   let part = wrapped(node);
@@ -103,8 +76,8 @@ function typeOnly(identifier: ESTree.Node) {
 }
 
 /**
- * Whether a variable holds a value for each call of the code around a callback: it belongs to a
- * function, a block or a static block. In a Vue `<script setup>` block, each component instance
+ * Whether a variable holds a value for each call of the code around a callback. Such a variable
+ * belongs to a function, a block or a static block. In a Vue `<script setup>` block, each component instance
  * has its own top-level variables, so those count too, though not what the block imports.
  */
 function perCall(variable: Variable, setupBlock: boolean) {
@@ -129,8 +102,8 @@ function captures(scope: Scope, setupBlock: boolean) {
 }
 
 /**
- * Whether a node has a `this` of its own for the part of it that `this` is in: a function, a static
- * block, or a class field's value.
+ * Whether a node has a `this` of its own for the part of it that `this` is in. Such a node is a
+ * function, a static block, or a class field's value.
  */
 function ownsThis(around: ESTree.Node, part: ESTree.Node) {
   if (
@@ -171,7 +144,8 @@ function testFramework(call: VitestCall | undefined) {
     return false;
   }
   return (
-    TEST_FRAMEWORK.has(call.name) ||
+    VITEST_TESTS.has(call.name) ||
+    VITEST_HOOKS.has(call.name) ||
     (call.name === 'vi' && call.member !== undefined && VI_CALLS.has(call.member))
   );
 }
@@ -181,10 +155,6 @@ function testFramework(call: VitestCall | undefined) {
  * covers.
  */
 function checkCallbacks(context: Context): Visitor {
-  // In a test file, a callback passed to a test helper stays inline, as one passed to Vitest does.
-  if (context.filename.endsWith('.test.ts')) {
-    return {};
-  }
   const setupBlock =
     context.filename.endsWith('.vue') &&
     inSetupBlock(context.physicalFilename, context.sourceCode.text);
@@ -229,25 +199,25 @@ function checkCallbacks(context: Context): Visitor {
 
 /**
  * A callback with a block body is a named function at module level, not one written inline in a
- * call, or in an object or an array passed to a call, at any depth, as a property, a method, a
- * getter, a setter or an element. A callback whose body is one expression stays inline, and so does
+ * call. The same holds at any depth in an object or an array passed to a call, as a property, a
+ * method, a getter, a setter or an element. A callback whose body is one expression stays inline, and so does
  * one whose block holds no statements, or only a comment, which does nothing. One in such an object
  * or array whose block holds one statement stays too: a tiny wrapper. Three kinds stay inline with
  * a longer block body:
  *
- * - A closure that captures a value for each call: it reads or writes a variable of a function or
+ * - A closure that captures a value for each call. It reads or writes a variable of a function or
  *   block around it. In a Vue `<script setup>` block, each component instance has its own
  *   top-level variables, so a callback that uses one captures it. A plain `<script>` block's
  *   top-level variables are shared by every instance, as a module's are.
  * - An arrow function that binds the `this`, the `super` or the `new.target` of the method or
  *   function around it.
- * - A body passed to the test framework's own calls: `describe`, `it`, `test`, the four hooks
- *   (`beforeEach`, `afterEach`, `beforeAll`, `afterAll`), `vi.mock`, `vi.doMock` and `vi.hoisted`,
- *   in each of their forms, such as `it.each(table)`, `describe.skip` and `test.only`. The call it
- *   is passed to decides, where the file imports its name from Vitest.
+ * - A body passed to the test framework's own calls. They are `describe`, `suite`, `it`, `test`,
+ *   `bench`, the four hooks (`beforeEach`, `afterEach`, `beforeAll`, `afterAll`), `vi.mock`,
+ *   `vi.doMock` and `vi.hoisted`. Each form of them counts, such as `it.each(table)`,
+ *   `describe.skip` and `test.only`. The call it is passed to decides, where the file imports its
+ *   name from Vitest.
  *
- * In a test file, a `*.test.ts`, a callback passed to any call stays inline: the test helpers
- * take their bodies as Vitest's own calls do.
+ * `lint` turns the rule off in tests: a test helper takes its body as Vitest's own calls do.
  *
  * @example
  * Fails:

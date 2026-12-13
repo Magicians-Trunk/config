@@ -1,7 +1,7 @@
 /**
  * @nuxt/test-utils keeps a WeakRef to each wrapper that Vue Test Utils makes, in the plugin it
  * installs in Vue Test Utils. At each mount, it reads every WeakRef on its list back. A WeakRef
- * read back keeps its wrapper alive until that job ends, so each mount keeps the wrappers before it
+ * read back keeps its wrapper alive until that job ends. So each mount keeps the wrappers before it
  * alive again, each with the whole page it mounted. So no wrapper of a test file is freed.
  *
  * @nuxt/test-utils 4.3.4 has no public way to free them, so this reads its plugin's own fields. A

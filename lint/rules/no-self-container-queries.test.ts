@@ -1,13 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'self-container-'));
 const SCRIPT = "const shown = 'diff';";
@@ -44,7 +38,7 @@ const FIXED_DIFF = `<div class="@container flex min-h-0 flex-1 flex-col">
 
 const TWO_SCRIPTS = `<script lang="ts">\nexport const FIRST = 1;\n</script>\n<script setup lang="ts">\n${SCRIPT}\n</script>`;
 
-new RuleTester().run('no-self-container-queries', plugin.rules['no-self-container-queries']!, {
+testRule('no-self-container-queries', {
   valid: [
     { filename: '/repo/look.ts', code: "const look = 'flex flex-col @md:flex-row';" },
     { filename: '/repo/look.ts', code: "const box = '@container/main flex-col';" },

@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { parse } from 'vue/compiler-sfc';
-import type { SFCTemplateBlock } from 'vue/compiler-sfc';
 import { defineRule } from 'vite-plus/lint/plugins';
+import { templateOfFirstScript } from './vue-template.ts';
+import type { TemplateElement, TemplateRoot } from './vue-template.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** What a person presses: a button, or a link, native or Nuxt UI's. */
@@ -9,17 +8,11 @@ const PRESSED = new Set(['button', 'UButton', 'a', 'ULink', 'NuxtLink']);
 /** What gives what it holds a tooltip of its own. */
 const TOOLTIPS = new Set(['UTooltip', 'MagiciansTooltip']);
 
-/** A parsed template, and what is in it. */
-type Root = NonNullable<SFCTemplateBlock['ast']>;
-type Node = Root | Root['children'][number];
-/** An element of a template: a node with attributes and directives. */
-type Element = Extract<Node, { props: unknown; tag: string }>;
-
 /**
  * Whether an element has a tooltip: a `title`, bound or not, or a `v-bind` of an object, which may
  * hold one. A skip link, which shows only with keyboard focus (`sr-only`), needs none.
  */
-function titled({ tag, props }: Element) {
+function titled({ tag, props }: TemplateElement) {
   return props.some((prop) => {
     if (!('exp' in prop)) {
       const skip =
@@ -31,9 +24,9 @@ function titled({ tag, props }: Element) {
 }
 
 /** The line of each button or link in a template with no tooltip, nor a tooltip around it. */
-function untitled(root: Root): number[] {
+function untitled(root: TemplateRoot): number[] {
   const lines: number[] = [];
-  const visit = (parent: Root | Element, inTooltip: boolean) => {
+  const visit = (parent: TemplateRoot | TemplateElement, inTooltip: boolean) => {
     for (const node of parent.children) {
       if (!('tag' in node)) {
         continue;
@@ -49,22 +42,8 @@ function untitled(root: Root): number[] {
 }
 
 /**
- * The template's untitled controls, for the first `<script>` block of a component only: Oxlint
- * visits each block, and reads none of the template, so the rule reads the file for it once.
- */
-function componentLines(filename: string, text: string) {
-  const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename });
-  const blocks = [descriptor.script, descriptor.scriptSetup].filter((block) => block !== null);
-  const first = blocks.toSorted((a, b) => a.loc.start.offset - b.loc.start.offset)[0];
-  if (!descriptor.template?.ast || first!.content.trim() !== text.trim()) {
-    return [];
-  }
-  return untitled(descriptor.template.ast);
-}
-
-/**
  * Every button and link in a Vue template has a tooltip, as the frontend standard's "Tooltips say
- * why" asks: a `title`, or a tooltip around it. A skip link is the one exception. Oxlint never
+ * why" asks. The tooltip is a `title`, or a tooltip around it. A skip link is the one exception. Oxlint never
  * lints a component with no `<script>` block, so the rule never checks it.
  *
  * @example
@@ -99,7 +78,8 @@ export const titledButtons = defineRule({
         if (!context.filename.endsWith('.vue')) {
           return;
         }
-        for (const line of componentLines(context.filename, context.sourceCode.text)) {
+        const template = templateOfFirstScript(context.filename, context.sourceCode.text);
+        for (const line of template ? untitled(template) : []) {
           context.report({ node, messageId: 'untitled', data: { line: String(line) } });
         }
       },

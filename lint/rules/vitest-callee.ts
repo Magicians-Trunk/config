@@ -5,6 +5,12 @@ type Name = Extract<ESTree.Node, { type: 'Identifier' }>;
 /** The modules a test imports Vitest's functions from. */
 const VITEST = new Set(['vite-plus/test', 'vitest']);
 
+/** Vitest's calls that declare a test, or a group of them, each with its body. */
+export const VITEST_TESTS = new Set(['it', 'test', 'describe', 'suite', 'bench']);
+
+/** Vitest's hooks, each with its body. */
+export const VITEST_HOOKS = new Set(['beforeAll', 'beforeEach', 'afterAll', 'afterEach']);
+
 /** The name a call is made through, and the member named right after it, when there is one. */
 interface CalleeRoot {
   root: Name;
@@ -53,7 +59,7 @@ export interface VitestCall {
 
 /**
  * The Vitest function a call is made through, by its own name, when the name it is called by is
- * an import from Vitest: `it` and `skip` for `check.skip(…)` after
+ * an import from Vitest. An example is `it` and `skip` for `check.skip(…)` after
  * `import { it as check } from 'vitest'`.
  */
 export function vitestCall(sourceCode: SourceCode, callee: ESTree.Node): VitestCall | undefined {

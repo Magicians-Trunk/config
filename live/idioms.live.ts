@@ -1,16 +1,15 @@
 /**
  * The TypeScript Language Idioms page (docs/standards/language-idioms/typescript.md), with the real
  * tools. For each idiom that a rule keeps, a small sample breaks it, and the rule must report it:
- * Oxlint with `lint`, Oxfmt with `fmt`, or the slop check with `.aislop/config.yml`. A file that
- * keeps every idiom, in each form the page allows, must get no finding. The rules of the
- * `magicians` plugin have tests of their own, but Oxlint's and aislop's rules run only in their own
- * tools, so only this check shows that the config turns each one on.
+ * Oxlint with `lint`, or Oxfmt with `fmt`. A file that keeps every idiom, in each form the page
+ * allows, must get no finding. The rules of the `magicians` plugin have tests of their own, but
+ * Oxlint's rules run only in Oxlint, so only this check shows that the config turns each one on.
  */
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { fmt } from '../format/fmt.ts';
-import { folderOf, jsonText, linted, PACKAGE, run } from './live-tools.ts';
+import { folderOf, linted, run } from './live-tools.ts';
 
 /** A sample that breaks one idiom: its files, and the rules that must report them. */
 interface Sample {
@@ -25,20 +24,15 @@ interface Finding {
   rule: string;
 }
 
-/** The repository's slop check config. */
-const SLOP_CONFIG = join(PACKAGE, '..', '..', '..', '.aislop', 'config.yml');
 /** The file that the check writes Oxfmt's config to, in a sample's folder. */
 const FMT_CONFIG_FILE = 'oxfmtrc.json';
 
-/** A cast through `unknown`, which both Oxlint and the slop check report. */
-const AS_UNKNOWN =
-  '/** The text as a size. */\nexport function sizeOf(text: string): number {\n  return text as unknown as number;\n}\n';
-
 /**
- * Files that keep every idiom, in the forms the page allows: an inline callback of one expression,
- * a closure that captures a value for each call, a module-level arrow of one expression, an arrow
- * whose const carries a type, a double-quoted string that holds a single quote, numbers in a
- * module-level const's value, and an entry file that names each export.
+ * Files that keep every idiom, in the forms the page allows. They hold an inline callback of one
+ * expression, and a closure that captures a value for each call. They hold a module-level arrow of
+ * one expression, and an arrow whose const carries a type. They hold a double-quoted string that
+ * holds a single quote, and numbers in a module-level const's value. The entry file names each
+ * export.
  */
 const KEPT = {
   'kept.ts': [
@@ -87,9 +81,8 @@ const KEPT = {
 };
 
 /**
- * The files that keep every idiom, with a Nuxt `#` import, which only lint reads: the slop check
- * knows the imports of a Nuxt app only in one. A docblock may use TSDoc's own tags, such as
- * `@remarks` and `@typeParam`, which JSDoc does not know.
+ * The files that keep every idiom, with the ones that only lint reads: a Nuxt `#` import, and a
+ * docblock with TSDoc's own tags, such as `@remarks` and `@typeParam`, which JSDoc does not know.
  */
 const LINT_KEPT = {
   ...KEPT,
@@ -131,7 +124,10 @@ const LINT_SAMPLES: Sample[] = [
   },
   {
     idiom: 'No `as unknown as`',
-    files: { 'as-unknown.ts': AS_UNKNOWN },
+    files: {
+      'as-unknown.ts':
+        '/** The text as a size. */\nexport function sizeOf(text: string): number {\n  return text as unknown as number;\n}\n',
+    },
     rules: ['typescript(no-unsafe-type-assertion)'],
   },
   {
@@ -325,51 +321,6 @@ const FMT_SAMPLE = {
   formatted: "export const name = 'Ada';\n",
 };
 
-/** The samples that the slop check reports, with the repository's `.aislop/config.yml`. */
-const SLOP_SAMPLES: Sample[] = [
-  {
-    idiom: 'Nothing redefines a type when one is available from an owning source',
-    files: {
-      'owned.ts':
-        '/** A size. */\nexport interface Measure {\n  name: string;\n  size: number;\n}\n',
-      'copied.ts':
-        '/** A size. */\nexport interface Measure {\n  name: string;\n  size: number;\n}\n',
-    },
-    rules: ['ai-slop/duplicate-type-declaration'],
-  },
-  {
-    idiom: 'No `as unknown as`',
-    files: { 'as-unknown.ts': AS_UNKNOWN },
-    rules: ['ai-slop/double-type-assertion'],
-  },
-  {
-    idiom: 'Self-documenting naming',
-    files: {
-      'vague.ts':
-        '/** The length of a name, and one. */\nexport function lengthOf(name: string): number {\n  const data2 = name.length;\n  return data2 + 1;\n}\n',
-    },
-    rules: ['ai-slop/generic-naming'],
-  },
-  {
-    idiom: 'Human-readable documentation matters',
-    files: {
-      'narrated.ts': [
-        '/** The length of a name, and one. */',
-        'export function lengthOf(name: string): number {',
-        '  // First, we get the length of the name.',
-        '  // Then we add one to it.',
-        '  // Finally, we return the result.',
-        '  const length = name.length;',
-        '  // Increment the length',
-        '  return length + 1;',
-        '}',
-        '',
-      ].join('\n'),
-    },
-    rules: ['ai-slop/narrative-comment', 'ai-slop/trivial-comment'],
-  },
-];
-
 /** Every file of the samples given, and the files given that keep every idiom. */
 function filesOf(samples: Sample[], kept: Record<string, string>): Record<string, string> {
   return Object.fromEntries([
@@ -383,24 +334,6 @@ function formatted(folder: string, files: string[]): Record<string, string> {
   writeFileSync(join(folder, FMT_CONFIG_FILE), JSON.stringify(fmt));
   run('vp', ['fmt', '-c', FMT_CONFIG_FILE, ...files], folder);
   return Object.fromEntries(files.map((file) => [file, readFileSync(join(folder, file), 'utf8')]));
-}
-
-/**
- * The slop check's findings in a folder, with the repository's `.aislop/config.yml`. The folder is
- * no git repository, and git looks for none above it, so aislop reads every file in it from disk.
- * Its baseline, `.aislop/ci-baseline.json`, is the folder's own, which does not exist, so it accepts
- * no finding.
- */
-function slopChecked(folder: string): Finding[] {
-  mkdirSync(join(folder, '.aislop'));
-  copyFileSync(SLOP_CONFIG, join(folder, '.aislop', 'config.yml'));
-  writeFileSync(join(folder, 'package.json'), JSON.stringify({ name: 'idioms', type: 'module' }));
-  const env = { ...process.env, GIT_CEILING_DIRECTORIES: dirname(folder) };
-  const output = run('vp', ['exec', 'aislop', 'ci', folder], PACKAGE, env);
-  const { diagnostics }: { diagnostics: { filePath: string; rule: string }[] } = JSON.parse(
-    jsonText(output),
-  );
-  return diagnostics.map((each) => ({ file: each.filePath, rule: each.rule }));
 }
 
 /** The rules that report the files given, once each, in order. */
@@ -457,20 +390,5 @@ describe('format keeps the TypeScript idioms', () => {
 
   it('changes nothing in the files that keep every idiom', () => {
     expect(written).toEqual({ ...KEPT, [FMT_SAMPLE.file]: FMT_SAMPLE.formatted });
-  });
-});
-
-describe('the slop check keeps the TypeScript idioms', () => {
-  let findings: Finding[];
-  beforeAll(() => {
-    findings = slopChecked(samplesFolder(filesOf(SLOP_SAMPLES, KEPT)));
-  });
-
-  it.each(SLOP_SAMPLES)('"$idiom"', (sample) => {
-    expect(rulesOf(findings, sample.files)).toEqual(sample.rules.toSorted());
-  });
-
-  it('reports nothing in the files that keep every idiom', () => {
-    expect(rulesOf(findings, KEPT)).toEqual([]);
   });
 });

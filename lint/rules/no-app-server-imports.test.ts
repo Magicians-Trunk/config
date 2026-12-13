@@ -1,26 +1,16 @@
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const page = '/repo/services/notes/app/pages/index.vue';
 const component = '/repo/services/notes/app/components/List.vue';
 const errors = [{ messageId: 'appServer' }];
 
-new RuleTester().run('no-app-server-imports', plugin.rules['no-app-server-imports']!, {
+testRule('no-app-server-imports', {
   valid: [
     { filename: page, code: "import { contract } from '../../shared/contract.ts';" },
     { filename: page, code: "import List from '../components/List.vue';" },
     { filename: page, code: "import { z } from 'zod';" },
     { filename: page, code: 'const m = await import(name);' },
     { filename: page, code: "import { x } from '../../../other/server/x.ts';" },
-    {
-      filename: '/repo/services/notes/app/app.test.ts',
-      code: "import { r } from '../server/router.ts';",
-    },
     {
       filename: '/repo/services/notes/server/router.ts',
       code: "import { db } from './database.ts';",

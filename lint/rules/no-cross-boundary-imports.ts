@@ -1,20 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { defineRule } from 'vite-plus/lint/plugins';
-import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import type { Context, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
+import { importSources } from './import-sources.ts';
+import { workspaceRoot } from '../../check-tasks/workspace-root.ts';
 import { ruleUrl } from '../rule-url.ts';
-
-function workspaceRoot(file: string): string | undefined {
-  for (let dir = dirname(file); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) {
-      return dir;
-    }
-    if (dirname(dir) === dir) {
-      return undefined;
-    }
-  }
-}
 
 /** `boundary/<name>` for any path inside that boundary. */
 function boundaryOfPath(root: string, path: string, boundary: string): string | undefined {
@@ -68,7 +59,7 @@ function everyBoundaryPackage(root: string, boundaries: string[]): Map<string, s
 
 /** Reports each import of code from a boundary other than the file's own. */
 function checkAllBoundaries(context: Context): Visitor {
-  const root = workspaceRoot(context.filename);
+  const root = workspaceRoot(dirname(context.filename));
   if (root === undefined) {
     return {};
   }
@@ -76,10 +67,7 @@ function checkAllBoundaries(context: Context): Visitor {
   const from = boundaryAmong(root, context.filename, boundaries);
   let packages: Map<string, string> | undefined;
 
-  const check = (source: ESTree.Expression | null) => {
-    if (source?.type !== 'Literal' || typeof source.value !== 'string') {
-      return;
-    }
+  return importSources((source) => {
     const specifier = source.value;
     const to = specifier.startsWith('.')
       ? boundaryAmong(root, resolve(dirname(context.filename), specifier), boundaries)
@@ -92,20 +80,14 @@ function checkAllBoundaries(context: Context): Visitor {
       messageId: 'crossBoundary',
       data: { from: from ?? 'this package', to },
     });
-  };
-
-  return {
-    ImportDeclaration: (node) => check(node.source),
-    ExportNamedDeclaration: (node) => check(node.source),
-    ExportAllDeclaration: (node) => check(node.source),
-    ImportExpression: (node) => check(node.source),
-  };
+  });
 }
 
 /**
  * SERVICEs talk over their TRANSPORT LAYERS, so code outside a SERVICE never imports code from
- * inside it. Each subfolder of `services` is a boundary of its own. The rule's option adds top-level folders of the workspace whose subfolders are boundaries
- * too, as in `['error', ['apps']]`.
+ * inside it. Each subfolder of `services` is a boundary of its own. The rule's option adds
+ * top-level folders of the workspace whose subfolders are boundaries too, as in
+ * `['error', ['apps']]`.
  *
  * @example
  * Fails, in `services/alpha/src/index.ts`:

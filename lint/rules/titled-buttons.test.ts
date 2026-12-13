@@ -1,13 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'titled-buttons-'));
 const SCRIPT = "const shown = 'diff';";
@@ -25,7 +19,7 @@ const untitled = (line: number) => ({ messageId: 'untitled', data: { line: Strin
 
 const TWO_SCRIPTS = `<script lang="ts">\nexport const FIRST = 1;\n</script>\n<script setup lang="ts">\n${SCRIPT}\n</script>`;
 
-new RuleTester().run('titled-buttons', plugin.rules['titled-buttons']!, {
+testRule('titled-buttons', {
   valid: [
     { filename: '/repo/menu.ts', code: "const item = { label: 'Open' };" },
     component(`<div>

@@ -1,17 +1,11 @@
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const filename = '/repo/packages/app/run.test.ts';
 const raised = [{ messageId: 'raised' }];
 /** A test file's own import of Vitest. */
 const vitest = "import { afterEach, beforeAll, describe, it, test } from 'vite-plus/test';\n";
 
-new RuleTester().run('no-raised-timeouts', plugin.rules['no-raised-timeouts']!, {
+testRule('no-raised-timeouts', {
   valid: [
     { filename, code: vitest + "it('runs', () => {});" },
     { filename, code: vitest + "it('runs', run);" },
@@ -26,11 +20,6 @@ new RuleTester().run('no-raised-timeouts', plugin.rules['no-raised-timeouts']!, 
     { filename, code: vitest + 'this.it(() => {}, 30_000);' },
     { filename, code: vitest + "it('runs', { ...options }, () => {});" },
     { filename, code: 'const limits = { 1: 30_000 };' },
-    // A live check runs against real infrastructure, and is not a test.
-    {
-      filename: '/repo/packages/app/cluster.live.ts',
-      code: vitest + "it('installs', () => {}, { timeout: 600_000 });",
-    },
     // A function of the file's own, or one imported from elsewhere, is not Vitest's.
     { filename, code: 'describe(target, id, false);' },
     { filename, code: "import { it } from './steps.ts';\nit(target, id, false);" },

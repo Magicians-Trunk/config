@@ -1,5 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { keyName } from './property-key.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** What makes an item, in an object literal, always unavailable: a literal true. */
@@ -17,14 +18,7 @@ function turnsOff(property: ESTree.ObjectExpression['properties'][number]) {
 
 /** A property's name, written as `name`, `'name'` or `['name']`. */
 function keyOf(property: ESTree.ObjectExpression['properties'][number]): string | undefined {
-  if (property.type !== 'Property') {
-    return undefined;
-  }
-  const { key } = property;
-  if (key.type === 'Identifier') {
-    return key.name;
-  }
-  return key.type === 'Literal' && typeof key.value === 'string' ? key.value : undefined;
+  return property.type === 'Property' ? keyName(property.key) : undefined;
 }
 
 /** Whether a property spreads `itemUnavailable(…)`, which makes an item unavailable. */
@@ -34,11 +28,8 @@ const spreadsUnavailable = (property: ESTree.ObjectExpression['properties'][numb
   property.argument.callee.type === 'Identifier' &&
   property.argument.callee.name === 'itemUnavailable';
 
-/** Reports each sublabel, and each description of a menu item that can be turned off, outside a test. */
+/** Reports each sublabel, and each description of a menu item that can be turned off. */
 function checkMenuItems(context: Context): Visitor {
-  if (context.filename.endsWith('.test.ts')) {
-    return {};
-  }
   return {
     ObjectExpression(node) {
       const keys = node.properties.map(keyOf);
@@ -59,8 +50,8 @@ function checkMenuItems(context: Context): Visitor {
  * a `sublabel`, which a Mac draws under its name. And none gives an item that is off a
  * `description`, which Nuxt UI draws under its label. An item is off with `disabled: true`,
  * `'aria-disabled': 'true'`, or `itemUnavailable`. A description beside a `disabled` that changes
- * passes. The rule leaves out test files, which build such items to show they are taken apart. The
- * reason goes in the item's `title`, as its tooltip, or in a native item's `toolTip`.
+ * passes. `lint` turns the rule off in tests, which build such items to show they are taken apart.
+ * The reason goes in the item's `title`, as its tooltip, or in a native item's `toolTip`.
  *
  * @example
  * Fails:

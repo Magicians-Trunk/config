@@ -1,17 +1,11 @@
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const page = '/repo/services/notes/app/pages/index.vue';
 const helper = '/repo/services/notes/app/utils/notes.ts';
 const component = '/repo/services/notes/app/components/forms/List.vue';
 const error = (alias: string) => [{ messageId: 'relativeShared', data: { alias } }];
 
-new RuleTester().run('shared-through-alias', plugin.rules['shared-through-alias']!, {
+testRule('shared-through-alias', {
   valid: [
     { filename: page, code: "import { limit } from '#shared/fields.ts';" },
     { filename: helper, code: "import type { Note } from '../../shared/fields.ts';" },
@@ -22,10 +16,6 @@ new RuleTester().run('shared-through-alias', plugin.rules['shared-through-alias'
     { filename: page, code: 'const m = await import(name);' },
     { filename: page, code: "import { x } from '../../../other/shared/x.ts';" },
     { filename: page, code: "import { x } from '../../shared';" },
-    {
-      filename: '/repo/services/notes/app/app.test.ts',
-      code: "import { info } from '../shared/contract.ts';",
-    },
     {
       filename: '/repo/services/notes/server/router.ts',
       code: "import { limit } from '../shared/fields.ts';",

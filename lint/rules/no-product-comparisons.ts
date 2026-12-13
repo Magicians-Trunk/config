@@ -1,11 +1,8 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, Ranged, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
-import { DEFAULT_PRODUCTS, productComparison } from './product-comparison.ts';
+import { productComparison } from './product-comparison.ts';
 import { ruleUrl } from '../rule-url.ts';
-
-/** The endings of the files that the rule leaves out: tests, `*.test.ts`, and live checks, `*.live.ts`. */
-const TEST_AND_LIVE_CHECK_ENDINGS: readonly string[] = ['.test.ts', '.live.ts'];
 
 /** A block comment's text without the `*` at the start of each line, so wrapped words join. */
 function unstarred(text: string): string {
@@ -25,11 +22,11 @@ interface CommentText {
 }
 
 /**
- * Each comment's text, with the `*` of a block comment's lines taken out, and each run of line
- * comments on consecutive lines joined into one, so that a comparison wrapped across them is read
- * whole. A joined run is reported on its first comment. An Oxlint or ESLint directive is left out:
- * the rule does not read its text, and a disable comment above a run covers the line that the run
- * is reported on.
+ * Each comment's text, with the `*` of a block comment's lines taken out. Each run of line comments
+ * on consecutive lines joins into one, so that a comparison wrapped across them is read whole. A
+ * joined run is reported on its first comment. An Oxlint or ESLint directive is left out, since the
+ * rule does not read its text. A disable comment above a run covers the line that the run is
+ * reported on.
  */
 function commentTexts(context: Context): CommentText[] {
   const texts: CommentText[] = [];
@@ -55,15 +52,9 @@ function commentTexts(context: Context): CommentText[] {
   return texts;
 }
 
-/**
- * Reports each string, comment and TSDoc block outside a test or a live check that compares the
- * code with a brand.
- */
+/** Reports each string, comment and TSDoc block that compares the code with a brand. */
 function checkText(context: Context): Visitor {
-  if (TEST_AND_LIVE_CHECK_ENDINGS.some((ending) => context.filename.endsWith(ending))) {
-    return {};
-  }
-  const comparisons = addedTo(DEFAULT_PRODUCTS, context).map((brand) => ({
+  const comparisons = addedTo([], context).map((brand) => ({
     brand,
     pattern: productComparison(brand),
   }));
@@ -92,12 +83,14 @@ function checkText(context: Context): Visitor {
 
 /**
  * Code says what it does, and never compares itself with another product (Natural Language Writing
- * Standards, No comparisons). So no string, comment or TSDoc block outside a test or a live check
- * matches {@link productComparison} for a brand of {@link DEFAULT_PRODUCTS}, or of the brands the
- * rule's options add, as in `['error', ['Acme']]`. It may still name a brand's own files, settings
- * and projects. Tests and live checks may quote a comparison to show that it is caught. An
- * `oxlint-disable` comment allows a comparison that the code needs, such as "matches VS Code's
- * default, since we have none".
+ * Standards, No comparisons). So no string, comment or TSDoc block matches
+ * {@link productComparison} for a brand that the rule's option names, as in
+ * `['error', ['Scrivener', 'VS Code']]`. With no brand named, the rule reports nothing. Code may
+ * still name a brand's own files, settings and projects. Tests and live checks quote a comparison
+ * to show that it is caught. `lint` turns the rule off in them where `rules` turns it on. An
+ * override that turns it on leaves them out with `excludeFiles: [...TEST_FILES, ...LIVE_CHECK_FILES]`. An `oxlint-disable` comment
+ * allows a comparison that the code needs, such as "matches VS Code's default, since we have
+ * none".
  *
  * @example
  * Fails:

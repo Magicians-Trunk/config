@@ -1,24 +1,11 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
-import { vitestCall } from './vitest-callee.ts';
+import { keyName } from './property-key.ts';
+import { VITEST_HOOKS, VITEST_TESTS, vitestCall } from './vitest-callee.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** The keys of Vitest's config, and of `vi.setConfig`, that change how long it waits. */
 const CONFIG_TIMEOUTS = new Set(['testTimeout', 'hookTimeout', 'teardownTimeout']);
-
-/** The calls that declare a test, or a group of them, and take a timeout after their body. */
-const TESTS = new Set(['it', 'test', 'describe', 'suite', 'bench']);
-
-/** The hooks, which take a timeout after their body. */
-const HOOKS = new Set(['beforeAll', 'beforeEach', 'afterAll', 'afterEach']);
-
-/** A property's key as a name, written as `name` or `'name'`. */
-function nameOf(key: ESTree.PropertyKey): string | undefined {
-  if (key.type === 'Identifier') {
-    return key.name;
-  }
-  return key.type === 'Literal' && typeof key.value === 'string' ? key.value : undefined;
-}
 
 type Argument = ESTree.CallExpression['arguments'][number] | undefined;
 
@@ -26,12 +13,12 @@ type Argument = ESTree.CallExpression['arguments'][number] | undefined;
 const optionsTimeout = (argument: Argument) =>
   argument?.type === 'ObjectExpression' &&
   argument.properties.some(
-    (property) => property.type === 'Property' && nameOf(property.key) === 'timeout',
+    (property) => property.type === 'Property' && keyName(property.key) === 'timeout',
   );
 
 /**
- * Whether a test's arguments give it a timeout: options with one before the body, as in
- * `it(name, { timeout }, body)`, or anything but options after the body, as in
+ * Whether a test's arguments give it a timeout. Options with one can come before the body, as in
+ * `it(name, { timeout }, body)`. Anything but options can come after the body, as in
  * `it(name, body, 30_000)`.
  */
 function givesTimeout([, second, third]: Argument[]): boolean {
@@ -44,24 +31,21 @@ function givesTimeout([, second, third]: Argument[]): boolean {
   return third.type !== 'ObjectExpression' || optionsTimeout(third);
 }
 
-/** Reports each raised timeout of a config, a hook or a test, outside a live check. */
+/** Reports each raised timeout of a config, a hook or a test. */
 function checkTimeouts(context: Context): Visitor {
-  if (context.filename.endsWith('.live.ts')) {
-    return {};
-  }
   return {
     Property(node) {
-      const key = nameOf(node.key);
+      const key = keyName(node.key);
       if (key !== undefined && CONFIG_TIMEOUTS.has(key)) {
         context.report({ node, messageId: 'raised' });
       }
     },
     CallExpression(node) {
       const name = vitestCall(context.sourceCode, node.callee)?.name;
-      if (name !== undefined && HOOKS.has(name) && node.arguments.length > 1) {
+      if (name !== undefined && VITEST_HOOKS.has(name) && node.arguments.length > 1) {
         context.report({ node, messageId: 'raised' });
       }
-      if (name !== undefined && TESTS.has(name) && givesTimeout(node.arguments)) {
+      if (name !== undefined && VITEST_TESTS.has(name) && givesTimeout(node.arguments)) {
         context.report({ node, messageId: 'raised' });
       }
     },
@@ -71,9 +55,9 @@ function checkTimeouts(context: Context): Visitor {
 /**
  * No test, hook or Vitest config waits longer than Vitest's default. So this fails a `testTimeout`,
  * `hookTimeout` or `teardownTimeout` key, in a config or in `vi.setConfig`. It also fails a timeout
- * given to a test or a group, after its body or in its options, and one given to a hook, where the
- * test imports it from Vitest. A live check runs against real infrastructure, so the rule leaves
- * out each `*.live.ts`. Fake or inject what the test waits on, and keep the default.
+ * given to a test or a group, after its body or in its options. It fails one given to a hook too.
+ * The rule checks a test, a group or a hook where the file imports it from Vitest. A live check runs against real infrastructure, so `lint` turns the
+ * rule off in live checks. Fake or inject what the test waits on, and keep the default.
  *
  * @example
  * Fails, in a test:

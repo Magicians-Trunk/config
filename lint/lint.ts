@@ -1,6 +1,24 @@
 import { STATUS_CODES } from 'node:http';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+/** The most lines a source file holds, as the Tooling Standards set it. */
+export const MAX_FILE_LINES = 440;
+/** The most lines a function holds, as the Tooling Standards set it. */
+export const MAX_FUNCTION_LINES = 88;
+
+/** The test files that Vitest runs. */
+export const TEST_FILES = ['**/*.test.*'];
+/** What only tests read: their helpers, end-to-end specs and fixtures. */
+export const TEST_SUPPORT_FILES = [
+  '**/*.spec.*',
+  '**/test/**',
+  '**/tests/**',
+  '**/e2e/**',
+  '**/fixtures/**',
+];
+/** Live checks, which run real tools against real infrastructure (Testing Standards). */
+export const LIVE_CHECK_FILES = ['**/*.live.*'];
+
 /**
  * Vue components make no type assertion, `as const` aside. The type-aware rules skip `.vue` files,
  * so they would not check one.
@@ -11,33 +29,63 @@ export const vueAssertions = {
 } satisfies NonNullable<OxlintConfig['overrides']>[number];
 
 /**
- * Vue components: a component's `<script>` block stays within 440 lines, and a function within 88.
- * The template does not count.
+ * Vue components: a component's `<script>` block stays within the file's line limit, and a
+ * function within the function's. The template does not count.
  */
 export const vueSizes = {
   files: ['**/*.vue'],
   rules: {
-    'max-lines': ['error', { max: 440, skipBlankLines: false, skipComments: false }],
-    'max-lines-per-function': ['error', { max: 88 }],
+    'max-lines': ['error', { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: false }],
+    'max-lines-per-function': ['error', { max: MAX_FUNCTION_LINES }],
   },
 } satisfies NonNullable<OxlintConfig['overrides']>[number];
 
 /**
- * TypeScript files: a function stays within 88 lines. A test file and a live check are lists of
- * cases, so the limit leaves them out.
+ * TypeScript files: a function stays within the function's line limit. Tests, what only tests
+ * read, and live checks are lists of cases, so the limit leaves them out.
  */
 export const tsSizes = [
-  { files: ['**/*.ts'], rules: { 'max-lines-per-function': ['error', { max: 88 }] } },
   {
-    files: ['**/*.test.ts', '**/test/**/*.ts', '**/*.live.ts'],
+    files: ['**/*.ts'],
+    rules: { 'max-lines-per-function': ['error', { max: MAX_FUNCTION_LINES }] },
+  },
+  {
+    files: [...TEST_FILES, ...TEST_SUPPORT_FILES, ...LIVE_CHECK_FILES],
     rules: { 'max-lines-per-function': 'off' },
   },
 ] satisfies NonNullable<OxlintConfig['overrides']>;
 
 /**
- * The numbers that mean the same wherever they stand, which are never magic: 0, 1, -1 and 2, the
- * units of time and size, 24, 60, 100, 1000 and 1024, and every HTTP status that Node names, as
- * `404` is Not Found.
+ * The rules that tests and live checks are left out of. A test may import a Nuxt app's server, a
+ * relative `shared/`, and pass its helpers bodies inline. It builds menu items to take them apart.
+ * Tests and live checks quote comparisons with products, to show that they are caught. A live check
+ * runs against real infrastructure, so it may raise a timeout. An override that turns a rule on
+ * comes after these, so it leaves them out with `excludeFiles`.
+ */
+export const testExceptions = [
+  {
+    files: TEST_FILES,
+    rules: {
+      'magicians/no-app-server-imports': 'off',
+      'magicians/no-inline-block-callbacks': 'off',
+      'magicians/no-inline-reasons': 'off',
+      'magicians/shared-through-alias': 'off',
+    },
+  },
+  {
+    files: [...TEST_FILES, ...LIVE_CHECK_FILES],
+    rules: { 'magicians/no-product-comparisons': 'off' },
+  },
+  {
+    files: LIVE_CHECK_FILES,
+    rules: { 'magicians/no-raised-timeouts': 'off' },
+  },
+] satisfies NonNullable<OxlintConfig['overrides']>;
+
+/**
+ * The numbers that mean the same wherever they stand, which are never magic. They are 0, 1, -1 and
+ * 2, the units of time and size, 24, 60, 100, 1000 and 1024. Every HTTP status that Node names is
+ * one too, as `404` is Not Found.
  */
 const PLAIN_NUMBERS = [
   0,
@@ -53,22 +101,16 @@ const PLAIN_NUMBERS = [
 ];
 
 /**
- * Where `magicians/no-magic-numbers` is off. Tests, their fixtures, live checks, stories and
- * playgrounds hold the numbers of their cases. scriv-tools' table of Unicode's case folding is code points and
- * nothing else.
+ * Where `magicians/no-magic-numbers` is off. Tests, what only tests read, live checks, stories and
+ * playgrounds hold the numbers of their cases.
  */
 export const numbersOfCases = {
   files: [
-    '**/*.test.*',
-    '**/*.spec.*',
-    '**/*.live.*',
-    '**/test/**',
-    '**/tests/**',
-    '**/e2e/**',
-    '**/fixtures/**',
+    ...TEST_FILES,
+    ...TEST_SUPPORT_FILES,
+    ...LIVE_CHECK_FILES,
     '**/*.stories.*',
     '**/.playground/**',
-    '**/src/compile/full-case-folding.ts',
   ],
   rules: { 'magicians/no-magic-numbers': 'off' },
 } satisfies NonNullable<OxlintConfig['overrides']>[number];
@@ -76,10 +118,10 @@ export const numbersOfCases = {
 /** Oxlint settings, to spread into `lint` in a `vite.config.ts`. */
 export const lint = {
   categories: { correctness: 'error', suspicious: 'error' },
-  // With the `jsdoc` plugin, the correctness category checks each docblock: a generator's docblock
-  // has a `@yields`, every tag is one JSDoc or TSDoc knows, `@implements` is only on a class, a
-  // `@param` gives no default, an object `@typedef` has its `@property` tags, and each `@property`
-  // has a name, a type and a description, and is named once.
+  // With the `jsdoc` plugin, the correctness category checks each docblock. A generator's docblock
+  // has a `@yields`, and every tag is one that JSDoc or TSDoc knows. `@implements` is only on a
+  // class, and a `@param` gives no default. An object `@typedef` has its `@property` tags. Each
+  // `@property` has a name, a type and a description, and is named once.
   plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'import', 'vitest', 'vue', 'jsdoc'],
   jsPlugins: [
     { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
@@ -123,10 +165,10 @@ export const lint = {
     ],
     // Every `if`, `else` and loop body is a braced block, even one line long.
     curly: ['error', 'all'],
-    // A function is declared at module level, not inside another function. Two kinds stay inside,
-    // by what they do: a closure that captures a value for each call, as a variable of the function
-    // around it, and an arrow function that binds the `this` around it. A Vue `<script setup>`
-    // block's functions are at its top level, so they are at module level.
+    // A function is declared at module level, not inside another function. Two kinds stay inside.
+    // One is a closure that captures a variable of the function around it, for each call. The other
+    // is an arrow function that binds the `this` around it. A Vue `<script setup>` block's functions
+    // are at its top level, so they are at module level.
     'unicorn/consistent-function-scoping': 'error',
     // A value never takes `any` (TypeScript standards).
     'typescript/no-explicit-any': 'error',
@@ -176,15 +218,15 @@ export const lint = {
       },
     ],
   },
-  overrides: [vueAssertions, vueSizes, ...tsSizes, numbersOfCases],
+  overrides: [vueAssertions, vueSizes, ...tsSizes, numbersOfCases, ...testExceptions],
   ignorePatterns: ['**/dist/**', '**/coverage/**', '**/.nuxt/**', '**/.output/**'],
   options: { typeAware: true },
 } satisfies OxlintConfig;
 
 /**
  * `lint`, with each plugin that `files` names read from the file given there, not from its
- * package: the `magicians` plugin from its source, for one, which a fresh checkout has before it
- * is built.
+ * package. An example is the `magicians` plugin from its source, which a fresh checkout has before
+ * it is built.
  */
 export function lintWithPlugins(files: Record<string, string>): OxlintConfig {
   const jsPlugins = lint.jsPlugins.map((plugin) => ({

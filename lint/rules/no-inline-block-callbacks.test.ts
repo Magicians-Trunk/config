@@ -1,7 +1,6 @@
 import { join, sep } from 'node:path';
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import plugin from '../plugin.ts';
+import { testRule } from './rule-tester.ts';
 import { inSetupBlock } from './vue-setup-block.ts';
 
 /** The Vue files the rule reads, by path, in the place of the disk. */
@@ -32,10 +31,6 @@ vi.mock('node:fs', async (real) => {
 /** The made-up folder of the Vue files. */
 const FOLDER = join(sep, 'memory-disk', 'components');
 
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
-
 /** The path of a Vue file in the made-up folder. */
 function onDisk(name: string) {
   return join(FOLDER, name);
@@ -57,8 +52,6 @@ function plainBlock(code: string, end = '\n') {
 }
 
 const filename = '/repo/packages/app/list.ts';
-/** A test file, where a callback passed to any call stays inline. */
-const testFile = '/repo/packages/app/list.test.ts';
 /** A callback with a block body, passed to a test helper. */
 const helperCall = 'const shown = styled(() => { grow(); shrink(); });';
 /** Components' `<script setup>` code, each in a file of its own. */
@@ -93,7 +86,7 @@ const named = [{ messageId: 'named' }];
 /** A test file's own import of Vitest. */
 const vitest = "import { afterAll, beforeEach, describe, it, test, vi } from 'vite-plus/test';\n";
 
-new RuleTester().run('no-inline-block-callbacks', plugin.rules['no-inline-block-callbacks']!, {
+testRule('no-inline-block-callbacks', {
   valid: [
     { filename, code: 'const doubled = list.map((each) => each * 2);' },
     { filename, code: 'function double(each) { return each * 2; }\nlist.map(double);' },
@@ -124,6 +117,10 @@ new RuleTester().run('no-inline-block-callbacks', plugin.rules['no-inline-block-
     { filename, code: vitest + "test.only('grows', async () => { await grow(); });" },
     { filename, code: vitest + "it.each([1, 2])('grows by %i', (by) => { grow(by); });" },
     { filename, code: vitest + "describe.skip('a list', function () { grow(); });" },
+    {
+      filename,
+      code: "import { bench, suite } from 'vite-plus/test';\nsuite('a list', () => { bench('grows', () => { grow(); }); });",
+    },
     { filename, code: vitest + 'beforeEach(() => { grow(); });\nafterAll(() => { shrink(); });' },
     { filename, code: vitest + "vi.mock('./list.ts', () => { return { grow }; });" },
     { filename, code: vitest + "vi.doMock('./list.ts', () => { return { grow }; });" },
@@ -168,8 +165,6 @@ new RuleTester().run('no-inline-block-callbacks', plugin.rules['no-inline-block-
     { filename, code: 'promise.catch(function () {});' },
     { filename, code: 'defineCommand({ run() {} });' },
     { filename, code: 'promise.catch(() => {\n  // Nobody waits on it.\n});' },
-    // In a test file, a callback passed to a test helper stays inline, as one passed to Vitest does.
-    { filename: testFile, code: helperCall },
   ],
   invalid: [
     { filename, code: 'list.forEach((each) => { console.warn(each); });', errors: named },
@@ -342,19 +337,30 @@ function linted(path: string, block: (code: string) => string) {
 }
 
 // Lints of one file back to back, as under an editor, whose block changes kind between them.
-const rule = plugin.rules['no-inline-block-callbacks']!;
-new RuleTester().run('no-inline-block-callbacks, a file turned to plain', rule, {
-  valid: [linted(changed, setupBlock)],
-  invalid: [{ ...linted(changed, plainBlock), errors: named }],
-});
-new RuleTester().run('no-inline-block-callbacks, a file plain at first', rule, {
-  valid: [],
-  invalid: [{ ...linted(flipped, plainBlock), errors: named }],
-});
-new RuleTester().run('no-inline-block-callbacks, the file turned to setup', rule, {
-  valid: [linted(flipped, setupBlock)],
-  invalid: [],
-});
+testRule(
+  'no-inline-block-callbacks',
+  {
+    valid: [linted(changed, setupBlock)],
+    invalid: [{ ...linted(changed, plainBlock), errors: named }],
+  },
+  'no-inline-block-callbacks, a file turned to plain',
+);
+testRule(
+  'no-inline-block-callbacks',
+  {
+    valid: [],
+    invalid: [{ ...linted(flipped, plainBlock), errors: named }],
+  },
+  'no-inline-block-callbacks, a file plain at first',
+);
+testRule(
+  'no-inline-block-callbacks',
+  {
+    valid: [linted(flipped, setupBlock)],
+    invalid: [],
+  },
+  'no-inline-block-callbacks, the file turned to setup',
+);
 
 describe('A Vue file the rule reads', () => {
   it('fails as the disk does when the file is not there', () => {

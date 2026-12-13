@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * Makes a new folder in TMPDIR and makes it TMPDIR, so whatever is made there next, by this
- * process or a command it starts, is in it. The function it returns removes the folder with all
+ * Makes a new folder in TMPDIR and makes it TMPDIR. Whatever this process or a command it starts
+ * makes there next is in it. The function it returns removes the folder with all
  * in it, and gives TMPDIR back as it was.
  */
 export function ownTempFolder(): () => void {
@@ -27,8 +27,8 @@ export const RUN_TEMP_FOLDER = 'MAGICIANS_TEST_RUN_TMPDIR';
 /**
  * Makes a folder of the test run's own TMPDIR with `ownTempFolder`, and names it in
  * `RUN_TEMP_FOLDER`. A run with several projects, such as `vp test` from the repository's root,
- * runs this once for each project: each later one finds the run's folder is TMPDIR already, makes
- * no folder, and gives back nothing to do. The function that the first one gives back removes
+ * runs this once for each project. Each later one finds that the run's folder is TMPDIR already. It
+ * makes no folder, and gives back nothing to do. The function that the first one gives back removes
  * the folder, and gives TMPDIR and `RUN_TEMP_FOLDER` back as they were.
  */
 export function runTempFolder(): (() => void) | undefined {

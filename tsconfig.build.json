@@ -7,5 +7,5 @@
     "rootDir": "."
   },
   "include": ["format", "lint", "vitest", "check-tasks"],
-  "exclude": ["**/*.test.ts", "lint/rules-page-main.ts"]
+  "exclude": ["**/*.test.ts", "lint/rules/rule-tester.ts", "lint/rules-page-main.ts"]
 }

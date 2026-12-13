@@ -4,13 +4,11 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { gitIn, guardedChildProcess, repositoryOf } from './repository-git.ts';
+import { gitIn, guardedChildProcess, refusedGit, repositoryOf } from './repository-git.ts';
 import type { Refusal } from './repository-git.ts';
 
 const repo = '/work/trunk';
 const temporary = '/work/trunk/.scratch';
-const refused = (folder: string) =>
-  `A test tried to run git in the repository it runs from: ${folder}`;
 
 /** A disk with a repository in /work and another in /work/trunk. */
 const exists = (path: string) => path === '/work/trunk/.git' || path === '/work/.git';
@@ -37,8 +35,8 @@ describe('gitIn()', () => {
   const refuse = gitIn(repo, temporary);
 
   it('refuses git in the repository or any folder inside it', () => {
-    expect(refuse('git', ['status'], repo)).toBe(refused(repo));
-    expect(refuse('/usr/bin/git', [], `${repo}/packages`)).toBe(refused(`${repo}/packages`));
+    expect(refuse('git', ['status'], repo)).toBe(refusedGit(repo));
+    expect(refuse('/usr/bin/git', [], `${repo}/packages`)).toBe(refusedGit(`${repo}/packages`));
   });
 
   it("lets git run outside the repository, and in a test's own temporary folders", () => {
@@ -55,9 +53,9 @@ describe('gitIn()', () => {
 
   it('follows each -C before the command, each from the one before', () => {
     expect(refuse('git', ['-C', temporary, 'status'], repo)).toBeUndefined();
-    expect(refuse('git', ['-C', repo, 'status'], temporary)).toBe(refused(repo));
+    expect(refuse('git', ['-C', repo, 'status'], temporary)).toBe(refusedGit(repo));
     expect(refuse('git', ['-C', '/work', '-C', 'trunk', 'status'], '/elsewhere')).toBe(
-      refused(repo),
+      refusedGit(repo),
     );
     expect(refuse('git', ['-C', '..', 'status'], `${temporary}/clone`)).toBeUndefined();
   });
@@ -66,7 +64,7 @@ describe('gitIn()', () => {
     expect(refuse('git', ['-c', '-C', 'status'], temporary)).toBeUndefined();
     expect(refuse('git', ['--no-pager', 'log', '-C', repo], temporary)).toBeUndefined();
     expect(refuse('git', [3, '-C', repo], temporary)).toBeUndefined();
-    expect(refuse('git', ['-C'], repo)).toBe(refused(repo));
+    expect(refuse('git', ['-C'], repo)).toBe(refusedGit(repo));
   });
 
   it('lets clone and init make a repository in a folder they are given outside it', () => {
@@ -75,12 +73,12 @@ describe('gitIn()', () => {
     ).toBeUndefined();
     expect(refuse('git', ['init', '--bare', '--quiet', '/work/other.git'], repo)).toBeUndefined();
     expect(refuse('git', ['clone', 'https://example.test/x.git', 'x'], repo)).toBe(
-      refused(`${repo}/x`),
+      refusedGit(`${repo}/x`),
     );
-    expect(refuse('git', ['clone', 'https://example.test/x.git'], repo)).toBe(refused(repo));
-    expect(refuse('git', ['init'], repo)).toBe(refused(repo));
+    expect(refuse('git', ['clone', 'https://example.test/x.git'], repo)).toBe(refusedGit(repo));
+    expect(refuse('git', ['init'], repo)).toBe(refusedGit(repo));
     expect(refuse('git', ['init', '--quiet', 'packages/new'], repo)).toBe(
-      refused(`${repo}/packages/new`),
+      refusedGit(`${repo}/packages/new`),
     );
   });
 
@@ -89,8 +87,8 @@ describe('gitIn()', () => {
       refuse('git', ['ls-remote', 'file:///work/other.git', 'refs/heads/main'], repo),
     ).toBeUndefined();
     expect(refuse('git', ['ls-remote', 'ssh://git@example.test/x.git'], repo)).toBeUndefined();
-    expect(refuse('git', ['ls-remote', `file://${repo}`], '/work/other')).toBe(refused(repo));
-    expect(refuse('git', ['ls-remote'], repo)).toBe(refused(repo));
+    expect(refuse('git', ['ls-remote', `file://${repo}`], '/work/other')).toBe(refusedGit(repo));
+    expect(refuse('git', ['ls-remote'], repo)).toBe(refusedGit(repo));
   });
 
   it('refuses nothing outside any repository', () => {
@@ -99,7 +97,7 @@ describe('gitIn()', () => {
 
   it("takes the system's temporary folder when it is given none", () => {
     expect(gitIn(repo)(join(tmpdir(), 'bin', 'git'), [], repo)).toBeUndefined();
-    expect(gitIn(repo)('git', [], repo)).toBe(refused(repo));
+    expect(gitIn(repo)('git', [], repo)).toBe(refusedGit(repo));
   });
 });
 
@@ -125,13 +123,13 @@ describe('guardedChildProcess()', () => {
   it('throws instead of running git in the repository the tests start in', async () => {
     const real = await fakeChildProcess();
     const guarded = guardedChildProcess(real, [], startedIn);
-    expect(() => guarded.execFileSync('git', ['status'])).toThrow(refused(startedIn));
-    expect(() => guarded.spawnSync('git', { cwd: checkout })).toThrow(refused(checkout));
+    expect(() => guarded.execFileSync('git', ['status'])).toThrow(refusedGit(startedIn));
+    expect(() => guarded.spawnSync('git', { cwd: checkout })).toThrow(refusedGit(checkout));
     expect(() => guarded.spawn('git', ['status'], { cwd: pathToFileURL(checkout) })).toThrow(
-      refused(checkout),
+      refusedGit(checkout),
     );
-    expect(() => guarded.execFile('git', ['status'], () => {})).toThrow(refused(startedIn));
-    expect(() => promisify(guarded.execFile)('git', ['status'])).toThrow(refused(startedIn));
+    expect(() => guarded.execFile('git', ['status'], () => {})).toThrow(refusedGit(startedIn));
+    expect(() => promisify(guarded.execFile)('git', ['status'])).toThrow(refusedGit(startedIn));
     for (const run of [real.execFile, real.execFileSync, real.spawn, real.spawnSync]) {
       expect(run).not.toHaveBeenCalled();
     }
@@ -164,7 +162,7 @@ describe('guardedChildProcess()', () => {
     const guarded = guardedChildProcess(real, [], startedIn);
     const promised = Reflect.get(guarded.execFile, promisify.custom);
     expect(Reflect.get(promised, promisify.custom)).toBe(promised);
-    expect(() => promisify(guarded.execFile)('git', ['status'])).toThrow(refused(startedIn));
+    expect(() => promisify(guarded.execFile)('git', ['status'])).toThrow(refusedGit(startedIn));
   });
 
   it("throws what any of a package's own refusals says, after the repository's", async () => {
@@ -178,12 +176,12 @@ describe('guardedChildProcess()', () => {
       "A test tried to read this computer's own name",
     );
     expect(told).toEqual([['scutil', ['--get'], '/']]);
-    expect(() => guarded.execFileSync('git', ['status'])).toThrow(refused(startedIn));
+    expect(() => guarded.execFileSync('git', ['status'])).toThrow(refusedGit(startedIn));
     expect(told).toHaveLength(1);
   });
 
   it('starts in the folder the tests started in when it is given none', async () => {
     const guarded = guardedChildProcess(await fakeChildProcess());
-    expect(() => guarded.execFileSync('git', ['status'])).toThrow(refused(process.cwd()));
+    expect(() => guarded.execFileSync('git', ['status'])).toThrow(refusedGit(process.cwd()));
   });
 });

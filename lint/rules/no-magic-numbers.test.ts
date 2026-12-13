@@ -1,11 +1,5 @@
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
 import { lint } from '../lint.ts';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const filename = '/repo/packages/app/sizes.ts';
 /** The rule's option, as the lint settings give it. */
@@ -19,7 +13,7 @@ function magic(code: string, number: string) {
 /** The rule's option, as the repository's lint settings give it. */
 const [, settings] = lint.rules['magicians/no-magic-numbers'];
 
-new RuleTester().run('no-magic-numbers', plugin.rules['no-magic-numbers']!, {
+testRule('no-magic-numbers', {
   valid: [
     // The numbers the option lists, and a value that is no number.
     { filename, options, code: 'grow(0, 1, -1, 2, 1024);' },

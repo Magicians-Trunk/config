@@ -2,14 +2,15 @@
  * What the live checks of this package share: a folder of samples, and a run of a real tool on it.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { OxlintConfig } from 'vite-plus/lint';
 import { lintWithPlugins } from '../lint/lint.ts';
 
 /** This package's folder, which holds its `magicians` plugin and the shared tsconfig. */
-export const PACKAGE = join(import.meta.dirname, '..');
+const PACKAGE = join(import.meta.dirname, '..');
 /** The file that a live check writes Oxlint's config to, in a sample's folder. */
 const LINT_CONFIG_FILE = 'oxlintrc.json';
 /** The exit statuses of a tool that ran: 0 when it found nothing, and 1 when it found problems. */
@@ -22,10 +23,11 @@ export interface OxlintDiagnostic {
   labels: { span: { line: number } }[];
 }
 
-/** A new folder in TMPDIR, named from `prefix`, that holds the files given. */
+/** A new folder in TMPDIR, named from `prefix`, that holds the files given, each at its path. */
 export function folderOf(prefix: string, files: Record<string, string>): string {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   for (const [name, code] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
     writeFileSync(join(folder, name), code);
   }
   return folder;
@@ -53,7 +55,7 @@ export function run(command: string, args: string[], cwd: string, env = process.
 }
 
 /** The JSON object in a tool's output. Vite+ prints a note before Oxlint's. */
-export function jsonText(output: string): string {
+function jsonText(output: string): string {
   const start = output.indexOf('{');
   if (start === -1) {
     throw new Error(`No JSON in the output: ${output}`);
@@ -70,7 +72,7 @@ export function jsonText(output: string): string {
 export function linted(
   folder: string,
   files: string[],
-  rules: Record<string, string> = {},
+  rules: NonNullable<OxlintConfig['rules']> = {},
 ): OxlintDiagnostic[] {
   const config = lintWithPlugins({
     'vite-plus': pathOf('vite-plus/oxlint-plugin'),

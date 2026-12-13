@@ -11,7 +11,7 @@ import type {
   ViteUserConfig,
 } from 'vite-plus/test/config';
 
-/** The setup that keeps every test from running git in the repository it runs from. */
+/** The setup that refuses each run of git by a test in the repository it runs from. */
 const noRepositoryGit = fileURLToPath(
   new URL(`./repository-git/no-repository-git${extname(import.meta.filename)}`, import.meta.url),
 );
@@ -125,7 +125,7 @@ const MAP_FILE_COMMENT = /\n\/\/# sourceMappingURL=(?!data:)(\S+)\s*$/;
 
 /**
  * The plugin that loads an installed package's file whose source-map comment names a map file that
- * the package does not ship, such as @pnpm's packages, which publishing's tests inline. It drops the
+ * the package does not ship. An example is @pnpm's packages, which publishing's tests inline. It drops the
  * comment, so Vite never asks for the map, and logs no error for each file. Vite loads every other
  * file as before: The Trunk's own code, and each package that ships its maps, keep their maps.
  */
@@ -167,9 +167,9 @@ export function dropSuspenseNotice(log: string): boolean {
 /**
  * Vitest settings with the 100% coverage thresholds (Testing Standards), the run's own TMPDIR
  * (`testGlobalSetup`), the setup every test file runs with (`testSetup`), and
- * `unshippedSourceMaps`. Vitest reads `onConsoleLog` only from the root config of a run, so this
- * config drops Vue's `<Suspense>` notice for each project of the package, and still hands each
- * other line to the package's own `onConsoleLog`. Each Nuxt test project is one that
+ * `unshippedSourceMaps`. Vitest reads `onConsoleLog` only from the root config of a run. So this
+ * config drops Vue's `<Suspense>` notice for each project of the package. It hands each other line
+ * to the package's own `onConsoleLog`. Each Nuxt test project is one that
  * `nuxtTestProject` made.
  */
 export function createVitestConfig(overrides: ViteUserConfig = {}): ViteUserConfig {

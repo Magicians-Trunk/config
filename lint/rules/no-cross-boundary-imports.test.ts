@@ -1,13 +1,8 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { afterAll, describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { afterAll } from 'vite-plus/test';
+import { testRule } from './rule-tester.ts';
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'boundary-')));
 writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages: []\n');
@@ -42,7 +37,7 @@ const kit = join(root, 'packages/kit/src/index.ts');
 const proxy = join(root, 'services/omega/apps/proxy/hooks.ts');
 const gamma = join(root, 'apps/gamma/src/index.ts');
 
-new RuleTester().run('no-cross-boundary-imports', plugin.rules['no-cross-boundary-imports']!, {
+testRule('no-cross-boundary-imports', {
   valid: [
     { filename: alpha, code: "import { x } from './local.ts';" },
     { filename: alpha, code: "import { db } from '../db/client.ts';" },

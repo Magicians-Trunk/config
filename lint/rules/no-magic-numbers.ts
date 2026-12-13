@@ -1,17 +1,10 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import { wrapped } from './type-wrappers.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** The parents that give a number a name: a variable, and an object's property. */
 const NAMING_PARENTS = new Set(['VariableDeclarator', 'Property']);
-
-/** The nodes that only give an expression a type: `as`, `satisfies`, `!` and `<Type>`. */
-const TYPE_WRAPPERS = new Set([
-  'TSAsExpression',
-  'TSSatisfiesExpression',
-  'TSNonNullExpression',
-  'TSTypeAssertion',
-]);
 
 /** The nodes that start code of their own, which runs apart from any value around it. */
 const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
@@ -21,15 +14,6 @@ const ARRAY_LENGTH_LIMIT = 2 ** 32 - 1;
 
 /** A number as the code writes it: the literal, or a `-` with the literal, as in `-1`. */
 type Written = ESTree.NumericLiteral | ESTree.UnaryExpression;
-
-/** A number with any type wrappers around it: `(7 as const)` for `7`. */
-function wrapped(node: Written): ESTree.Node {
-  let outer: ESTree.Node = node;
-  while (outer.parent !== null && TYPE_WRAPPERS.has(outer.parent.type)) {
-    outer = outer.parent;
-  }
-  return outer;
-}
 
 /** A number as the code writes it, and its value. */
 function written(literal: ESTree.NumericLiteral): { node: Written; value: number } {
@@ -81,8 +65,8 @@ function moduleConst(declaration: ESTree.Node | null) {
 }
 
 /**
- * Whether a number is part of the value of a `const` at the top level of a module, such as the
- * `48` in `export const LARGEST_SECRET = 48 * 1024`: the const names it. A number in a function
+ * Whether a number is part of the value of a `const` at the top level of a module, which names it.
+ * An example is the `48` in `export const LARGEST_SECRET = 48 * 1024`. A number in a function
  * within that value is not, since the function is code that runs, not the value.
  */
 function namedByModuleConst(node: Written) {
@@ -118,7 +102,7 @@ function allowed(node: Written, value: number, ignore: ReadonlySet<unknown>) {
 
 /**
  * Whether the place a number stands in gives it a name: a variable, a property, or an assignment
- * to a member. An assignment to a variable does not, as in Oxlint's rule.
+ * to a member. An assignment to a variable does not.
  */
 function named(node: Written) {
   const { parent } = wrapped(node);
@@ -159,15 +143,14 @@ function checkNumbers(context: Context): Visitor {
 }
 
 /**
- * A number that carries meaning is a named constant, as in Oxlint's own `no-magic-numbers`. A
- * number stays where the place it stands in names it: a variable's value, an object's property, a
- * class field, a default value, an enum member or an assignment to a member. It stays too where it
- * is an array index, a radix of `parseInt`, a number in a type, or one of the numbers that the
- * `ignore` option lists.
+ * A number that carries meaning is a named constant. A number stays where the place it stands in
+ * names it. That place is a variable's value, an object's property, a class field, a default value,
+ * an enum member or an assignment to a member. A number stays too where it is an array index, a
+ * radix of `parseInt`, or a number in a type. So does each number that the `ignore` option lists.
  *
- * Unlike Oxlint's rule, a number anywhere in the value of a `const` at the top level of a module
- * stays, as `48` does in `export const LARGEST_SECRET = 48 * 1024`: the const is its name. A number
- * in a function within that value does not. `lint` gives `ignore` the numbers that mean the same
+ * A number anywhere in the value of a `const` at the top level of a module stays, since the const
+ * is its name. An example is the `48` in `export const LARGEST_SECRET = 48 * 1024`. A number in a
+ * function within that value does not. `lint` gives `ignore` the numbers that mean the same
  * everywhere, such as 0, 1, 1024 and each HTTP status. It turns the rule off in tests, fixtures,
  * live checks, stories and playgrounds, which hold the numbers of their cases.
  *

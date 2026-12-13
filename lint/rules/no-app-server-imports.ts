@@ -1,6 +1,7 @@
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { defineRule } from 'vite-plus/lint/plugins';
-import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import type { Context, Visitor } from 'vite-plus/lint/plugins';
+import { importSources } from './import-sources.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** The folder that holds the nearest `app/` above `file`, or undefined outside one. */
@@ -16,36 +17,24 @@ function appOwner(file: string): string | undefined {
 /** Reports each import in app code from its own app's `server/`. */
 function checkAppImports(context: Context): Visitor {
   const owner = appOwner(context.filename);
-  if (owner === undefined || context.filename.endsWith('.test.ts')) {
+  if (owner === undefined) {
     return {};
   }
   const server = join(owner, 'server');
-
-  const check = (source: ESTree.Expression | null) => {
-    if (source?.type !== 'Literal' || typeof source.value !== 'string') {
-      return;
-    }
+  return importSources((source) => {
     if (!source.value.startsWith('.')) {
       return;
     }
     const target = relative(server, resolve(dirname(context.filename), source.value));
-    if (target.startsWith('..')) {
-      return;
+    if (!target.startsWith('..')) {
+      context.report({ node: source, messageId: 'appServer' });
     }
-    context.report({ node: source, messageId: 'appServer' });
-  };
-
-  return {
-    ImportDeclaration: (node) => check(node.source),
-    ExportNamedDeclaration: (node) => check(node.source),
-    ExportAllDeclaration: (node) => check(node.source),
-    ImportExpression: (node) => check(node.source),
-  };
+  });
 }
 
 /**
- * A Nuxt app's code runs in the browser, so it never imports its own `server/`. The rule leaves out
- * test files, which may drive the real server. Code that both read goes in `shared/`.
+ * A Nuxt app's code runs in the browser, so it never imports its own `server/`. Code that both read
+ * goes in `shared/`. `lint` turns the rule off in tests, which may drive the real server.
  *
  * @example
  * Fails, in `services/notes/app/pages/index.vue`:

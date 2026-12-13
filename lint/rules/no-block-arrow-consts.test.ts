@@ -1,17 +1,11 @@
-import { RuleTester } from 'vite-plus/lint/plugins-dev';
-import { describe, it } from 'vite-plus/test';
-import plugin from '../plugin.ts';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { testRule } from './rule-tester.ts';
 
 const filename = '/repo/packages/app/list.ts';
 /** A test file, which the rule checks as it does any other. */
 const testFile = '/repo/packages/app/list.test.ts';
 const declared = [{ messageId: 'declared' }];
 
-new RuleTester().run('no-block-arrow-consts', plugin.rules['no-block-arrow-consts']!, {
+testRule('no-block-arrow-consts', {
   valid: [
     { filename, code: 'function grow(n) { return n + 1; }' },
     { filename, code: 'const double = (n) => n * 2;' },

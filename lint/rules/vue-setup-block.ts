@@ -3,8 +3,8 @@ import { parse } from 'vue/compiler-sfc';
 import type { SFCBlock, SFCDescriptor } from 'vue/compiler-sfc';
 
 /**
- * The line break right after a block's opening tag. The parser keeps it in the block's content,
- * and Oxlint leaves it out of the code it gives a rule, as the Vue file format puts it outside the
+ * The line break right after a block's opening tag. The parser keeps it in the block's content.
+ * Oxlint leaves it out of the code it gives a rule, since the Vue file format puts it outside the
  * code.
  */
 const OPENING_BREAK = /^\r?\n/u;

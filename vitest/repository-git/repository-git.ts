@@ -1,7 +1,7 @@
 /**
- * No test runs git in the repository it runs from: a run of git there throws instead of reading or
- * changing it. git still runs in a test's own temporary folders, and so does a test's own stand-in
- * for git, made in a temporary folder.
+ * No test runs git in the repository it runs from. A run of git there throws, and git does not
+ * run. git still runs in a test's own temporary folders. So does a test's own stand-in for git,
+ * made in a temporary folder.
  */
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,6 +27,16 @@ export interface Runs {
   spawnSync: Run;
 }
 
+/** What a run of git in the repository throws, for git that works in `folder`. */
+export function refusedGit(folder: string): string {
+  return `A test tried to run git in the repository it runs from: ${folder}`;
+}
+
+/** Whether `value` is a function, which a guard can wrap as a run. */
+function isRun(value: unknown): value is Run {
+  return typeof value === 'function';
+}
+
 /** Whether `folder` is `within` or a folder inside it. */
 function inside(folder: string, within: string) {
   const path = relative(within, folder);
@@ -49,8 +59,8 @@ export function repositoryOf(
 }
 
 /**
- * The commands that work on a folder or remote that they get, each with the name it works on
- * among the names it gets: clone's folder to clone into, init's folder and ls-remote's remote.
+ * The commands that work on a folder or remote that they get. Each finds the name it works on among
+ * the names it gets: clone's folder to clone into, init's folder and ls-remote's remote.
  */
 const workOnGiven: Readonly<Record<string, (names: readonly string[]) => string | undefined>> = {
   clone: (names) => (names.length > 1 ? names.at(-1) : undefined),
@@ -67,8 +77,9 @@ function folderNamed(name: string, folder: string): string | undefined {
 }
 
 /**
- * The folder git works in, or none when it works only on a remote: the folder it starts in, moved
- * by each `-C` before its command, or the folder or remote that a command that works on one gets.
+ * The folder git works in, or none when it works only on a remote. It is the folder git starts in,
+ * moved by each `-C` before its command. A command that works on a folder or remote works on the
+ * one it gets.
  */
 function gitWorksIn(list: readonly unknown[], startsIn: string): string | undefined {
   let folder = startsIn;
@@ -112,7 +123,7 @@ export function gitIn(repository: string | undefined, temporary = tmpdir()): Ref
     if (inside(worksIn, resolve(temporary))) {
       return undefined;
     }
-    return `A test tried to run git in the repository it runs from: ${worksIn}`;
+    return refusedGit(worksIn);
   };
 }
 
@@ -130,7 +141,7 @@ function runsIn(options: unknown, startedIn: string): string {
  * promised form too, which `promisify` uses. Once `promisify` has run on a run with a promised
  * form, that form is its own promised form, and so is the guarded one.
  */
-function guarded(run: Function, refusals: readonly Refusal[], startedIn: string): Run {
+function guarded(run: Run, refusals: readonly Refusal[], startedIn: string): Run {
   const wrapper = (...args: unknown[]): unknown => {
     const [program, second] = args;
     const list = Array.isArray(second) ? second : [];
@@ -144,7 +155,7 @@ function guarded(run: Function, refusals: readonly Refusal[], startedIn: string)
     return Reflect.apply(run, undefined, args);
   };
   const promised: unknown = Reflect.get(run, promisify.custom);
-  if (typeof promised !== 'function') {
+  if (!isRun(promised)) {
     return wrapper;
   }
   // Configurable, as Node's own, which promisify defines again.

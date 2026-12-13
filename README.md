@@ -1,7 +1,7 @@
 # @magicians/config
-The shared opinionated configuration for Magicians Trunk projects. It holds the build, lint, format and test setup of TypeScript and Python projects. It provides Oxlint plugins to enforce The Trunk's standards and rules.
+The shared opinionated configuration for Magicians Trunk projects. It holds the build, lint, format and test setup of TypeScript and Python projects. Its Oxlint plugin enforces The Trunk's standards and rules.
 The entire point of this package is to make a lot of decisions without duplication.
-This means that you may find limited use outside of writing Magician's Trunk specific scripts, libraries or integrations, or working on trunk-created software itself. For a complete list of Trunk standards, see: The Magicians Trunk Internal Standards.
+So it has little use outside The Trunk's own scripts, libraries, integrations and software. For a complete list of Trunk standards, see: The Magicians Trunk Internal Standards.
 
 ## Install @magicians/config
 The package is not on npm. Install it from its public Git repository, [Magicians-Trunk/config](https://github.com/Magicians-Trunk/config).
@@ -13,13 +13,12 @@ pnpm add -D github:Magicians-Trunk/config
 
 ## This Package's Opinions
 
-* This package assumes you have Vite+ on your path as `vp`.
-* Your project will need `vite-plus` if it uses Vite installed via `pnpm`.
-* Add `"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"` to `devDependencies` in the project's `package.json`. 
-* `vite-plus` brings its own vite, and vitest must use that one.
-* For test coverage, you will need `@vitest/coverage-v8`.
-* Tests for vue projects need `@vue/test-utils`.
-* Tests for Nuxt projects also need `@nuxt/test-utils`
+* Vite+ - the package needs Vite+ on your path as `vp`.
+* vite-plus - a project that installs Vite with `pnpm` needs `vite-plus`.
+* vite - the project's `package.json` adds `"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"` to `devDependencies`. `vite-plus` brings its own Vite, and Vitest uses that one.
+* Test coverage - needs `@vitest/coverage-v8`.
+* Vue tests - need `@vue/test-utils`.
+* Nuxt tests - need `@nuxt/test-utils` too.
 
 
 ## Set up a project
@@ -95,7 +94,7 @@ The rules fall into these buckets:
 * Code shape - keep functions named and at module level, and numbers named. They are [`no-inline-block-callbacks`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-block-callbacks), [`no-block-arrow-consts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-block-arrow-consts) and [`no-magic-numbers`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-magic-numbers) (see: TypeScript Language Idioms).
 * Interface - keep each control's reason and name in its tooltip, and each container query on the box around it. They are [`titled-buttons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#titled-buttons), [`no-inline-reasons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-reasons) and [`no-self-container-queries`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-self-container-queries) (see: Frontend Standards).
 * Tests - keep each test within Vitest's default timeout. The rule is [`no-raised-timeouts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-raised-timeouts) (see: Testing Standards).
-* Writing - keep text from defining the code by another product. The rule is [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). The settings leave it off, and a project turns it on in its `vite.config.ts` (see: Natural Language Writing Standards).
+* Writing - keep text from defining the code by another product. The rule is [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). The settings leave it off. A project turns it on in its `vite.config.ts`, and names the brands that it checks for (see: Natural Language Writing Standards).
 * Oxlint's own rules - catch code that is wrong or suspect, and hold the TypeScript idioms that Oxlint can check, such as braces, type imports and no barrel files. The settings turn on Oxlint's correctness and suspicious categories, and set some rules of their own. The rules page lists [each one](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#oxlints-rules) (see: TypeScript Language Idioms).
 
 ## Develop @magicians/config
@@ -109,9 +108,9 @@ vp run build
 The build writes the JavaScript and the types of each export into `dist`. A copy that pnpm installs from Git builds `dist` when it installs.
 To make the reference in the package, run `vp run docs:reference`. It writes the reference from the TSDoc of each export into `docs/reference/api`. It also writes the rules page, from each rule's `meta` and from `lint` as Oxlint resolves it, into the reference's `documents` folder.
 ### TypeScript Idiom Check
-The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint, Oxfmt and the slop check on samples that break each idiom. To run it:
+The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint and Oxfmt on samples that break each idiom. To run it, run this command from the repository's root:
 ```
-vp run live:check
+vp run live:check --project config
 ```
 
 ## License
