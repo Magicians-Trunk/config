@@ -108,6 +108,11 @@ vp run build
 ```
 The build writes the JavaScript and the types of each export into `dist`. A copy that pnpm installs from Git builds `dist` when it installs.
 To make the reference in the package, run `vp run docs:reference`. It writes the reference from the TSDoc of each export into `docs/reference/api`. It also writes the rules page, from each rule's `meta` and from `lint` as Oxlint resolves it, into the reference's `documents` folder.
+### Catalog Check
+The catalog check fails when the packages of one family in the catalog of `pnpm-workspace.yaml` pin more than one version, such as `vitest` and `@vitest/coverage-v8`. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. CI runs it. To run it, run this command from the repository's root:
+```
+vp run catalog:check
+```
 ### TypeScript Idiom Check
 The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint and Oxfmt on samples that break each idiom. To run it, run this command from the repository's root:
 ```

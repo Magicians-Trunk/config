@@ -160,6 +160,67 @@ testRule('no-product-comparisons', {
     },
     // A brand that ends in a mark is still a whole word.
     { filename, code: "const help = 'Builds it unlike C++x.';", options: [['C++']] },
+    // The near misses of the one, a and an, does, by and subject forms.
+    { filename, options, code: "const help = 'Scrivener shows one document at a time.';" },
+    { filename, options, code: "const help = 'Names the app as Scrivener so it opens a file.';" },
+    { filename, options, code: "const help = 'Opens the file as Scrivener when one is open.';" },
+    {
+      filename,
+      options,
+      code: "const help = 'As Scrivener also does not lock it, the watcher reads it.';",
+    },
+    { filename, options, code: "const help = 'Opens the file as Scrivener if it does.';" },
+    { filename, options, code: "const help = 'Writes the file as it does each time.';" },
+    { filename, options, code: `const help = "Sorts the items by Scrivener's binder order.";` },
+    {
+      filename,
+      options,
+      code: "const help = 'Scrivener writes the file the same way each time.';",
+    },
+    { filename, options, code: "const help = 'Scrivener locks it. The app does the same.';" },
+    {
+      filename,
+      options,
+      code: `const help = "Deletes the entries Scrivener's index keeps for the item.";`,
+    },
+    {
+      filename,
+      options,
+      code: `const help = "Lists the fields Scrivener's inspector holds for each item.";`,
+    },
+    // A preposition before a, an or one, and "as" with no mark before it, give no comparison.
+    {
+      filename,
+      options,
+      code: "const help = 'Opens the project as Scrivener in a new window.';",
+    },
+    { filename, options, code: "const help = 'Registers it as Scrivener for one person.';" },
+    {
+      filename,
+      options,
+      code: "const help = 'Reloads the binder as Scrivener saves a new version.';",
+    },
+    // The brand as an object, and what the brand owns showing its own data.
+    {
+      filename,
+      options,
+      code: "const help = 'Reads the Scrivener project, and writes each copy the same way.';",
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'Opens it when Scrivener closes, and the watcher does the same.';",
+    },
+    {
+      filename,
+      options,
+      code: `const help = "Reads the title Scrivener's binder shows for each item.";`,
+    },
+    {
+      filename,
+      options,
+      code: `const help = "Parses each date by Scrivener's rules for the format.";`,
+    },
     // A brand that the option does not name is not checked.
     { filename, options, code: "const help = 'Lays out the page as Acme does.';" },
     // With no option, the rule checks no brand.
@@ -531,6 +592,88 @@ testRule('no-product-comparisons', {
       options,
       code: '/**\n * Folds each block of the outline, unlike VS\n * Code.\n */\nexport const fold = 1;',
       errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    // A verb with one, a or an after "as <brand>".
+    {
+      filename,
+      options,
+      code: "const help = 'The Replace field under the search, as VS Code shows one.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'Grey italic, as Scrivener shows a type from the structure.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'Adds the row, as Scrivener adds an item.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // "as <brand> does", with words between, and "as it does in <brand>".
+    {
+      filename,
+      options,
+      code: "const help = 'Keeps the folds, as VS Code also does.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'Saves each draft, as Scrivener for Windows does.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'Turned off, a setting keeps its value, as it does in Scrivener.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // "by <brand>'s names".
+    {
+      filename,
+      options,
+      code: `const help = "The window's commands for its editor groups, by VS Code's names.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'A backup on the desktop, by Scrivener’s word.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    // The brand, or what it owns, as the subject.
+    {
+      filename,
+      options,
+      code: `const help = "Scrivener's Edit > Move moves text the same way: up or down.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      options,
+      code: "const help = 'Opens the last document. Scrivener does the same.';",
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      options,
+      code: `const help = "The Replace field VS Code's search shows under its search field.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'VS Code' } }],
+    },
+    {
+      filename,
+      options,
+      code: `const help = "The find field that Scrivener's toolbar offers in its place.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
+    },
+    {
+      filename,
+      options,
+      code: `const help = "Moves text the same way Scrivener's Edit > Move does.";`,
+      errors: [{ messageId: 'comparison', data: { brand: 'Scrivener' } }],
     },
   ],
 });
