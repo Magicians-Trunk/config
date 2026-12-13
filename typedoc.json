@@ -9,13 +9,17 @@
     "lint/rules/product-comparison.ts",
     "vitest/vitest.ts",
     "vitest/repository-git/repository-git.ts",
+    "vitest/media-query/media-query.ts",
     "check-tasks/check-tasks.ts",
     "lint/rules/no-*.ts",
     "lint/rules/shared-through-alias.ts",
     "lint/rules/titled-buttons.ts"
   ],
   "exclude": ["**/*.test.ts"],
-  "tsconfig": "tsconfig.build.json",
+  // The build's files and the media-query stub, with the DOM's types (see: tsconfig.typedoc.json).
+  // The stub's DOM types don't fit the rest of the package, so TypeDoc skips the type check.
+  "tsconfig": "tsconfig.typedoc.json",
+  "skipErrorChecking": true,
   "plugin": ["typedoc-plugin-markdown"],
   // The rules page, which lint/rules-page-main.ts writes before TypeDoc runs.
   "projectDocuments": ["docs/reference/lint-rules.md"],

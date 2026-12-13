@@ -11,11 +11,13 @@ export default defineConfig({
   run: {
     tasks: {
       ...checkTasks(import.meta.dirname, {
-        typecheck: 'tsc -p .',
+        typecheck: `node check-tasks/every-command-main.ts 'tsc -p .' 'tsc -p vitest/media-query'`,
         test: {},
         lint: 'vp lint',
       }),
-      build: buildFromEmptyDist('tsc -p tsconfig.build.json'),
+      build: buildFromEmptyDist(
+        'tsc -p tsconfig.build.json && tsc -p vitest/media-query/tsconfig.build.json',
+      ),
     },
   },
 });

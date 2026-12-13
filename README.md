@@ -15,7 +15,7 @@ pnpm add -D github:Magicians-Trunk/config
 
 * Vite+ - the package needs Vite+ on your path as `vp`.
 * vite-plus - a project that installs Vite with `pnpm` needs `vite-plus`.
-* vite - the project's `package.json` adds `"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"` to `devDependencies`. `vite-plus` brings its own Vite, and Vitest uses that one.
+* vite - the project's `package.json` adds `"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"` to `devDependencies`. `vite-plus` brings its own Vite, and Vitest uses that one.
 * Test coverage - needs `@vitest/coverage-v8`.
 * Vue tests - need `@vue/test-utils`.
 * Nuxt tests - need `@nuxt/test-utils` too.
@@ -81,6 +81,7 @@ Your project's `tsconfig.json` extends `@magicians/config/typescript/tsconfig.js
 * Test setup for Nuxt and Vue.
 * No source map error for an installed package that ships no map, through [`unshippedSourceMaps`](https://magicianstrunk.org/config/reference/api/vitest/vitest/variables/unshippedSourceMaps).
 
+A test that stubs `matchMedia` gives a whole MediaQueryList, from [`mediaQueryList`](https://magicianstrunk.org/config/reference/api/vitest/media-query/media-query/functions/mediaQueryList) in `@magicians/config/vitest/media-query`. Code that watches the query, such as Nuxt's color mode, then finds each method it calls.
 ### Check Tasks
 [`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads.
 ### Python

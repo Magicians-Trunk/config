@@ -43,6 +43,11 @@ const unhandledVueErrors = fileURLToPath(
   new URL(`./nuxt/unhandled-vue-errors${extname(import.meta.filename)}`, import.meta.url),
 );
 
+/** The setup of each Nuxt test project, which loads the components Nuxt UI loads on first use. */
+const lazyComponents = fileURLToPath(
+  new URL(`./nuxt/lazy-components${extname(import.meta.filename)}`, import.meta.url),
+);
+
 /**
  * What each Nuxt test project changes in the Nuxt app it runs. Nuxt's navigation repaint is off: it
  * holds each navigation, `mountSuspended`'s on its route too, on a frame and a real timer, which no
@@ -70,7 +75,8 @@ const madeForNuxt = new WeakSet<UserWorkspaceConfig>();
 /**
  * A Nuxt test project, as `defineVitestProject` makes it from `project`, with its Nuxt app changed as
  * `NUXT_UNDER_TEST` says. Node loads the packages of `LOADED_BY_NODE`. The run's own TMPDIR
- * (`testGlobalSetup`) is its first global setup, and `unmountedWrappers` and `unhandledVueErrors` its first setup files. Every Nuxt test project is made with it, and `createVitestConfig` refuses one
+ * (`testGlobalSetup`) is its first global setup, and `unmountedWrappers`, `unhandledVueErrors` and
+ * `lazyComponents` its first setup files. Every Nuxt test project is made with it, and `createVitestConfig` refuses one
  * that is not.
  */
 export async function nuxtTestProject(
@@ -88,6 +94,7 @@ export async function nuxtTestProject(
   made.test.setupFiles = [
     unmountedWrappers,
     unhandledVueErrors,
+    lazyComponents,
     ...[made.test.setupFiles ?? []].flat(),
   ];
   madeForNuxt.add(made);

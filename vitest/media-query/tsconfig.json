@@ -1,0 +1,7 @@
+{
+  "extends": "../../typescript/tsconfig.json",
+  // The stub stands in for a browser's MediaQueryList, so it alone takes the DOM's types. The rest
+  // of the package leaves them out.
+  "compilerOptions": { "lib": ["ES2024", "DOM"] },
+  "include": ["."]
+}

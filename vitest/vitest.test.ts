@@ -56,6 +56,8 @@ const unmountedWrappers = fileURLToPath(new URL('./nuxt/unmounted-wrappers.ts', 
 const unhandledVueErrors = fileURLToPath(
   new URL('./nuxt/unhandled-vue-errors.ts', import.meta.url),
 );
+/** The setup that loads what Nuxt UI loads on first use, third in each Nuxt test project. */
+const lazyComponents = fileURLToPath(new URL('./nuxt/lazy-components.ts', import.meta.url));
 
 describe('createVitestConfig', () => {
   afterEach(() => {
@@ -175,14 +177,20 @@ describe('nuxtTestProject', () => {
     });
     const none = await nuxtTestProject({ test: {} });
 
-    expect(one.test?.setupFiles).toEqual([unmountedWrappers, unhandledVueErrors, 'test/setup.ts']);
+    expect(one.test?.setupFiles).toEqual([
+      unmountedWrappers,
+      unhandledVueErrors,
+      lazyComponents,
+      'test/setup.ts',
+    ]);
     expect(many.test?.setupFiles).toEqual([
       unmountedWrappers,
       unhandledVueErrors,
+      lazyComponents,
       'test/first.ts',
       'test/second.ts',
     ]);
-    expect(none.test?.setupFiles).toEqual([unmountedWrappers, unhandledVueErrors]);
+    expect(none.test?.setupFiles).toEqual([unmountedWrappers, unhandledVueErrors, lazyComponents]);
   });
 
   it('makes the TMPDIR once for the run, by a global setup before its own', async () => {

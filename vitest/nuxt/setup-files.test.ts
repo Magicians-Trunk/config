@@ -35,6 +35,22 @@ describe('the setup files of a Nuxt test project', () => {
     expect(() => hooks[0]?.()).toThrow(thrown);
   });
 
+  it("loads each component that Nuxt UI loads on first use, through the app's own Nuxt UI", async () => {
+    vi.resetModules();
+    const loaded: string[] = [];
+    const lazy = ['Toast', 'CommandPalette', 'Modal', 'Slideover', 'Drawer'];
+    for (const name of lazy) {
+      vi.doMock(`#ui/components/${name}.vue`, () => {
+        loaded.push(name);
+        return {};
+      });
+    }
+
+    await import('./lazy-components.ts');
+
+    expect(loaded.toSorted()).toEqual(lazy.toSorted());
+  });
+
   it('frees each wrapper that a test unmounted, after each test', async () => {
     keepHooks();
     await import('./unmounted-wrappers.ts');

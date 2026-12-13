@@ -52,20 +52,18 @@ function arrayIndex(node: Written, value: number) {
   );
 }
 
-/** Whether a declaration is a `const` at the top level of its module, exported or not. */
+/** Whether a declaration is a `const` at the top level of its module, or an exported `const`. */
 function moduleConst(declaration: ESTree.Node | null) {
   if (declaration?.type !== 'VariableDeclaration' || declaration.kind !== 'const') {
     return false;
   }
   const around = declaration.parent;
-  return (
-    around?.type === 'Program' ||
-    (around?.type === 'ExportNamedDeclaration' && around.parent?.type === 'Program')
-  );
+  return around?.type === 'Program' || around?.type === 'ExportNamedDeclaration';
 }
 
 /**
- * Whether a number is part of the value of a `const` at the top level of a module, which names it.
+ * Whether a number is part of the value of a `const` at the top level of a module, or of an exported
+ * `const`, such as one in a namespace. The const names it.
  * An example is the `48` in `export const LARGEST_SECRET = 48 * 1024`. A number in a function
  * within that value is not, since the function is code that runs, not the value.
  */
@@ -149,8 +147,9 @@ function checkNumbers(context: Context): Visitor {
  * radix of `parseInt`, or a number in a type. So does each number that the `ignore` option lists.
  *
  * A number anywhere in the value of a `const` at the top level of a module stays, since the const
- * is its name. An example is the `48` in `export const LARGEST_SECRET = 48 * 1024`. A number in a
- * function within that value does not. `lint` gives `ignore` the numbers that mean the same
+ * is its name. So does one in the value of an exported `const`, such as one in a namespace. An
+ * example is the `48` in `export const LARGEST_SECRET = 48 * 1024`. A number in a function within
+ * that value does not. `lint` gives `ignore` the numbers that mean the same
  * everywhere, such as 0, 1, 1024 and each HTTP status. It turns the rule off in tests, fixtures,
  * live checks, stories and playgrounds, which hold the numbers of their cases.
  *

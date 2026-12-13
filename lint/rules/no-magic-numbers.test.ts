@@ -41,6 +41,8 @@ testRule('no-magic-numbers', {
     { filename, options, code: 'export const ICONS = [16, 32, 128].map(double);' },
     { filename, options, code: 'export const SIZES = { small: [3 * 7], large: double(9) };' },
     { filename, options, code: 'const step = 7, LARGEST = 48 * 9;' },
+    // The value of an exported const, in a namespace too.
+    { filename, options, code: 'namespace Sizes {\n  export const step = size * 7;\n}' },
     { filename, code: 'const step = 7;' },
   ],
   invalid: [
@@ -67,7 +69,6 @@ testRule('no-magic-numbers', {
     magic('if (ready) {\n  const step = size * 7;\n}', '7'),
     magic('let step = size * 7;', '7'),
     magic('export let step = size * 7;', '7'),
-    magic('namespace Sizes {\n  export const step = size * 7;\n}', '7'),
     // A function within a module-level const's value is code, and its numbers are not named.
     magic('const gb = (mib) => Math.round(mib / 1024 * 10);', '10'),
     magic('export const grow = function () {\n  return 7;\n};', '7'),
