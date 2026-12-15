@@ -4,11 +4,8 @@ The entire point of this package is to make a lot of decisions without duplicati
 So it has little use outside The Trunk's own scripts, libraries, integrations and software. For a complete list of Trunk standards, see: The Magicians Trunk Internal Standards.
 
 ## Install @magicians/config
-The package is not on npm. Install it from its public Git repository, [Magicians-Trunk/config](https://github.com/Magicians-Trunk/config).
-NOTE: `pnpm` builds a package from a Git repository only when `allowBuilds` in `pnpm-workspace.yaml` names the package at its commit.
-If pnpm stops and says to add an entry, add the entry then run the command again.
 ```
-pnpm add -D github:Magicians-Trunk/config
+pnpm add -D @magicians/config
 ```
 
 ## This Package's Opinions
