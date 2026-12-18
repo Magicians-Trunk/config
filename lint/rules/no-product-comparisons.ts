@@ -1,56 +1,9 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, Ranged, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
+import { commentTexts } from './comment-texts.ts';
 import { productComparison } from './product-comparison.ts';
 import { ruleUrl } from '../rule-url.ts';
-
-/** A block comment's text without the `*` at the start of each line, so wrapped words join. */
-function unstarred(text: string): string {
-  return text.replaceAll(/^\s*\*/gm, '');
-}
-
-/** The space between two comments on consecutive lines. */
-const NEXT_LINE = /^[ \t]*\r?\n[ \t]*$/;
-
-/** An Oxlint or ESLint directive comment, such as `oxlint-disable-next-line`. */
-const DIRECTIVE = /^\s*(?:oxlint|eslint)-(?:disable|enable)/;
-
-/** A comment as the rule reads it: its first node, and its text. */
-interface CommentText {
-  node: Ranged;
-  text: string;
-}
-
-/**
- * Each comment's text, with the `*` of a block comment's lines taken out. Each run of line comments
- * on consecutive lines joins into one, so that a comparison wrapped across them is read whole. A
- * joined run is reported on its first comment. An Oxlint or ESLint directive is left out, since the
- * rule does not read its text. A disable comment above a run covers the line that the run is
- * reported on.
- */
-function commentTexts(context: Context): CommentText[] {
-  const texts: CommentText[] = [];
-  // The run of line comments that the next line comment may join, and where it ends.
-  let open: { entry: CommentText; end: number } | undefined;
-  for (const comment of context.sourceCode.getAllComments()) {
-    if (DIRECTIVE.test(comment.value)) {
-      // The rule reads no directive, so a disable comment's reason may say how the brand behaves.
-      // It covers the line under it, so it never starts or joins a run either.
-      open = undefined;
-    } else if (comment.type === 'Block') {
-      texts.push({ node: comment, text: unstarred(comment.value) });
-      open = undefined;
-    } else if (open && NEXT_LINE.test(context.sourceCode.text.slice(open.end, comment.range[0]))) {
-      open.entry.text += `\n${comment.value}`;
-      open.end = comment.range[1];
-    } else {
-      const entry = { node: comment, text: comment.value };
-      texts.push(entry);
-      open = { entry, end: comment.range[1] };
-    }
-  }
-  return texts;
-}
 
 /** Reports each string, comment and TSDoc block that compares the code with a brand. */
 function checkText(context: Context): Visitor {

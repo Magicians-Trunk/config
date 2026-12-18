@@ -6,6 +6,7 @@
     "format/fmt.ts",
     "lint/lint.ts",
     "lint/plugin.ts",
+    "lint/rules/attribution.ts",
     "lint/rules/product-comparison.ts",
     "vitest/vitest.ts",
     "vitest/repository-git/repository-git.ts",

@@ -1,5 +1,6 @@
 import { definePlugin } from 'vite-plus/lint/plugins';
 import { noAppServerImports } from './rules/no-app-server-imports.ts';
+import { noAttributions } from './rules/no-attributions.ts';
 import { noBlockArrowConsts } from './rules/no-block-arrow-consts.ts';
 import { noCrossBoundaryImports } from './rules/no-cross-boundary-imports.ts';
 import { noInlineBlockCallbacks } from './rules/no-inline-block-callbacks.ts';
@@ -16,6 +17,7 @@ export default definePlugin({
   meta: { name: 'magicians' },
   rules: {
     'no-app-server-imports': noAppServerImports,
+    'no-attributions': noAttributions,
     'no-block-arrow-consts': noBlockArrowConsts,
     'no-cross-boundary-imports': noCrossBoundaryImports,
     'no-inline-block-callbacks': noInlineBlockCallbacks,

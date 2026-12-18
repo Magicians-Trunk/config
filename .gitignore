@@ -37,8 +37,7 @@ __pycache__/
 **/*.scriv/Settings/ui.ini
 **/*.scriv/Settings/User/
 **/*.scriv/Files/user.lock
-**/*.scriv/**/*.grimspec-saving.tmp
-**/*.scriv/.grim/layout.json
-**/*.scriv/**/*.scriv-tools-writing
+**/*.scriv.*.grimspec-saving.tmp
+**/*.scriv.*.scriv-tools-writing
 # Ignores the generated reference.
 /docs/reference/

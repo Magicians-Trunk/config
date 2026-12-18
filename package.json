@@ -24,6 +24,10 @@
       "types": "./dist/lint/plugin.d.ts",
       "default": "./dist/lint/plugin.js"
     },
+    "./lint/rules/attribution": {
+      "types": "./dist/lint/rules/attribution.d.ts",
+      "default": "./dist/lint/rules/attribution.js"
+    },
     "./lint/rules/product-comparison": {
       "types": "./dist/lint/rules/product-comparison.d.ts",
       "default": "./dist/lint/rules/product-comparison.js"
@@ -69,6 +73,10 @@
       "./lint/plugin": {
         "types": "./dist/lint/plugin.d.ts",
         "default": "./dist/lint/plugin.js"
+      },
+      "./lint/rules/attribution": {
+        "types": "./dist/lint/rules/attribution.d.ts",
+        "default": "./dist/lint/rules/attribution.js"
       },
       "./lint/rules/product-comparison": {
         "types": "./dist/lint/rules/product-comparison.d.ts",

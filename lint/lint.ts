@@ -129,6 +129,7 @@ export const lint = {
   ],
   rules: {
     'magicians/no-app-server-imports': 'error',
+    'magicians/no-attributions': 'error',
     'magicians/no-block-arrow-consts': 'error',
     'magicians/no-cross-boundary-imports': 'error',
     'magicians/no-inline-block-callbacks': 'error',

@@ -1,6 +1,6 @@
 # @magicians/config
 The shared opinionated configuration for Magicians Trunk projects. It holds the build, lint, format and test setup of TypeScript and Python projects. Its Oxlint plugin enforces The Trunk's standards and rules.
-The entire point of this package is to make a lot of decisions without duplication.
+**The entire point of this package is to make a lot of decisions without duplication**.
 So it has little use outside The Trunk's own scripts, libraries, integrations and software. For a complete list of Trunk standards, see: The Magicians Trunk Internal Standards.
 
 ## Install @magicians/config
@@ -92,7 +92,7 @@ The rules fall into these buckets:
 * Code shape - keep functions named and at module level, and numbers named. They are [`no-inline-block-callbacks`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-block-callbacks), [`no-block-arrow-consts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-block-arrow-consts) and [`no-magic-numbers`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-magic-numbers) (see: TypeScript Language Idioms).
 * Interface - keep each control's reason and name in its tooltip, and each container query on the box around it. They are [`titled-buttons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#titled-buttons), [`no-inline-reasons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-reasons) and [`no-self-container-queries`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-self-container-queries) (see: Frontend Standards).
 * Tests - keep each test within Vitest's default timeout. The rule is [`no-raised-timeouts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-raised-timeouts) (see: Testing Standards).
-* Writing - keep text from defining the code by another product. The rule is [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). The settings leave it off. A project turns it on in its `vite.config.ts`, and names the brands that it checks for (see: Natural Language Writing Standards).
+* Writing - keep comments to what the code does, and keep text from defining the code by another product. They are [`no-attributions`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-attributions) and [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). `no-attributions` reports a comment or TSDoc block that credits a decision to a person or a day. The settings turn it on, and leave `no-product-comparisons` off. A project turns `no-product-comparisons` on in its `vite.config.ts`, and names the brands that it checks for (see: Natural Language Writing Standards).
 * Oxlint's own rules - catch code that is wrong or suspect, and hold the TypeScript idioms that Oxlint can check, such as braces, type imports and no barrel files. The settings turn on Oxlint's correctness and suspicious categories, and set some rules of their own. The rules page lists [each one](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#oxlints-rules) (see: TypeScript Language Idioms).
 
 ## Develop @magicians/config
