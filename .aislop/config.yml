@@ -4,3 +4,10 @@ engines:
   code-quality: true
   ai-slop: true
   security: true
+imports:
+  provided:
+    - '#app'
+    - '#build'
+    - '#components'
+    - '#imports'
+    - '#shared'

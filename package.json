@@ -111,13 +111,13 @@
     "knip": "knip --tsConfig tsconfig.build.json"
   },
   "dependencies": {
-    "vue": "3.5.47"
+    "vue": "^3.5.47"
   },
   "peerDependencies": {
-    "@nuxt/test-utils": "4.4.0",
-    "@vitest/coverage-v8": "5.1.2",
-    "@vue/test-utils": "2.6.0",
-    "vite-plus": "1.10.0"
+    "@nuxt/test-utils": "^4.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "vite-plus": "^1.10.0"
   },
   "peerDependenciesMeta": {
     "@nuxt/test-utils": {
