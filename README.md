@@ -80,7 +80,13 @@ Your project's `tsconfig.json` extends `@magicians/config/typescript/tsconfig.js
 
 A test that stubs `matchMedia` gives a whole MediaQueryList, from [`mediaQueryList`](https://magicianstrunk.org/config/reference/api/vitest/media-query/media-query/functions/mediaQueryList) in `@magicians/config/vitest/media-query`. Code that watches the query, such as Nuxt's color mode, then finds each method it calls.
 ### Check Tasks
-[`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads.
+[`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads. The folders that this config's own tools write, such as `dist` and `coverage`, are never an input.
+
+A package names the other folders and files that its tools write in the `generated` option. An example is a package with a Helm chart:
+```
+checkTasks(import.meta.dirname, commands, { generated: ['charts', 'Chart.lock'] })
+```
+The option covers that package only. In every other package, a folder or file of that name stays an input.
 ### Python
 `@magicians/config/python/ruff.toml` and `@magicians/config/python/pyrightconfig.json` form the basis for a Python project.
 
