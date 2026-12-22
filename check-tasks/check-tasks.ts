@@ -95,19 +95,12 @@ function commandLine(folder: string, command: CheckCommands[string]): string {
 /** The settings of `checkTasks` for a package. */
 export interface CheckTasksOptions {
   /**
-   * The names of the folders and files that the package's own tools write, such as `release`, or
-   * `charts` and `Chart.lock` for a Helm chart. A task never takes one as an input, at any depth
-   * of the package. In every other package, a folder or file of that name stays an input.
+   * The folders and files that the package's own tools write, each as its path in the package. An
+   * example is `release`, or `chart/charts` and `chart/Chart.lock` for a Helm chart in `chart`. No
+   * task takes one as an input. A folder of the same name elsewhere, such as in another package of
+   * the workspace, stays an input.
    */
   generated?: readonly string[];
-}
-
-/** The globs that leave out each folder or file named in `generated`, at any depth of `folder`. */
-function ownGenerated(folder: string, generated: readonly string[]): WorkspaceGlob[] {
-  return generated.flatMap((name) => {
-    const path = join(folder, '**', name);
-    return [glob(`!${path}`), glob(`!${join(path, '**')}`)];
-  });
 }
 
 /** The fields of a `package.json` that list the packages it depends on, each with its version. */
@@ -167,7 +160,10 @@ export function checkTasks(
   }
   const excluded = [
     ...TOOL_FOLDERS.map((folder) => glob(`!**/${folder}/**`)),
-    ...ownGenerated(relative(root, packageFolder), options.generated ?? []),
+    // Vite Task reads `chart/Chart.lock/**` as the file `chart/Chart.lock` too.
+    ...(options.generated ?? []).map((path) =>
+      glob(`!${join(relative(root, packageFolder), path, '**')}`),
+    ),
     // Finder's folder settings: git ignores them, and they change whenever someone opens a folder.
     glob('!**/.DS_Store'),
     // The scratch folder at the workspace root. A build lists the root, so a file there would

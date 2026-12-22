@@ -93,17 +93,24 @@ describe('checkTasks', () => {
     const tasks = checkTasks(
       workspace(),
       { build: 'nuxt build', test: 'vp test run' },
-      { generated: ['charts', 'Chart.lock'] },
+      { generated: ['chart/charts', 'chart/Chart.lock'] },
     );
     for (const task of [tasks.build, tasks.test]) {
       const patterns = task.cache.input.map((glob) => ('pattern' in glob ? glob.pattern : ''));
       expect(patterns.filter((pattern) => /chart/i.test(pattern))).toEqual([
-        '!packages/app/**/charts',
-        '!packages/app/**/charts/**',
-        '!packages/app/**/Chart.lock',
-        '!packages/app/**/Chart.lock/**',
+        '!packages/app/chart/charts/**',
+        '!packages/app/chart/Chart.lock/**',
       ]);
     }
+  });
+
+  it("leaves out a root package's own generated folder, and no other package's of that name", () => {
+    const root = join(workspace(), '..', '..');
+    writeFileSync(join(root, 'package.json'), '{}');
+    const { test } = checkTasks(root, { test: 'vp test run' }, { generated: ['release'] });
+    const patterns = test.cache.input.map((glob) => ('pattern' in glob ? glob.pattern : ''));
+    expect(patterns).toContain('**');
+    expect(patterns.filter((pattern) => pattern.includes('release'))).toEqual(['!release/**']);
   });
 
   it('caches a build on the files it reads, never on generated ones', () => {

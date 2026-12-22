@@ -82,11 +82,11 @@ A test that stubs `matchMedia` gives a whole MediaQueryList, from [`mediaQueryLi
 ### Check Tasks
 [`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads. The folders that this config's own tools write, such as `dist` and `coverage`, are never an input.
 
-A package names the other folders and files that its tools write in the `generated` option. An example is a package with a Helm chart:
+A package names the other folders and files that its tools write in the `generated` option, each as its path in the package. An example is a package with a Helm chart in its `chart` folder:
 ```
-checkTasks(import.meta.dirname, commands, { generated: ['charts', 'Chart.lock'] })
+checkTasks(import.meta.dirname, commands, { generated: ['chart/charts', 'chart/Chart.lock'] })
 ```
-The option covers that package only. In every other package, a folder or file of that name stays an input.
+A folder or file of the same name elsewhere, such as in another package of the workspace, stays an input.
 ### Python
 `@magicians/config/python/ruff.toml` and `@magicians/config/python/pyrightconfig.json` form the basis for a Python project.
 
