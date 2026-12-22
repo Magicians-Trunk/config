@@ -68,7 +68,10 @@ testRule('no-cross-boundary-imports', {
       filename: alpha,
       code: "import { db } from '../../beta/src/db.ts';",
       errors: [
-        { messageId: 'crossBoundary', data: { from: 'services/alpha', to: 'services/beta' } },
+        {
+          message:
+            'services/alpha cannot import from services/beta. Call the API of services/beta, or move the code that both use to a package outside both.',
+        },
       ],
     },
     {

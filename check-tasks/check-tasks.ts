@@ -131,8 +131,8 @@ function packageFolders(folder: string, found = new Set<string>()): Set<string> 
  * Vite Task definitions for a package's checks, cached on what they read. That is the package,
  * every workspace package it depends on, and the workspace's lockfile and root config. A change to
  * any of them runs the task again. The cache restores nothing but its output to the terminal.
- * `build` caches on the files that it reads, as Vite Task records them. A SERVICE's build reads
- * only part of the packages it depends on.
+ * `build` caches on the files that it reads, as Vite Task records them. A package's build can
+ * read only part of the packages it depends on.
  */
 export function checkTasks<Name extends string>(
   packageFolder: string,
@@ -154,7 +154,7 @@ export function checkTasks(
     // Finder's folder settings: git ignores them, and they change whenever someone opens a folder.
     glob('!**/.DS_Store'),
     // The scratch folder at the workspace root. A build lists the root, so a file there would
-    // rebuild every SERVICE.
+    // run every build again.
     glob('!.scratch/**'),
   ];
   const input = [

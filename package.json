@@ -8,7 +8,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "packageManager": "pnpm@11.13.1",
-  "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with the SERVICE boundary rule.",
+  "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with lint rules of its own.",
   "homepage": "https://magicianstrunk.org/config",
   "exports": {
     "./typescript/tsconfig.json": "./typescript/tsconfig.json",

@@ -84,8 +84,9 @@ function checkAllBoundaries(context: Context): Visitor {
 }
 
 /**
- * SERVICEs talk over their TRANSPORT LAYERS, so code outside a SERVICE never imports code from
- * inside it. Each subfolder of `services` is a boundary of its own. The rule's option adds
+ * Each subfolder of the workspace's `services` folder is a service: a program that other code calls
+ * over its API, such as HTTP. So code outside a service never imports code from inside it. Each
+ * service is a boundary of its own. The rule's option adds
  * top-level folders of the workspace whose subfolders are boundaries too, as in
  * `['error', ['apps']]`.
  *
@@ -116,7 +117,7 @@ export const noCrossBoundaryImports = defineRule({
     ],
     messages: {
       crossBoundary:
-        '{{from}} cannot import from {{to}}. Talk over a TRANSPORT LAYER or share code through packages/*.',
+        '{{from}} cannot import from {{to}}. Call the API of {{to}}, or move the code that both use to a package outside both.',
     },
   },
   create: checkAllBoundaries,
