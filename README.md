@@ -79,6 +79,22 @@ Your project's `tsconfig.json` extends `@magicians/config/typescript/tsconfig.js
 * No source map error for an installed package that ships no map, through [`unshippedSourceMaps`](https://magicianstrunk.org/config/reference/api/vitest/vitest/variables/unshippedSourceMaps).
 
 A test that stubs `matchMedia` gives a whole MediaQueryList, from [`mediaQueryList`](https://magicianstrunk.org/config/reference/api/vitest/media-query/media-query/functions/mediaQueryList) in `@magicians/config/vitest/media-query`. Code that watches the query, such as Nuxt's color mode, then finds each method it calls.
+### Nuxt
+[`nuxt`](https://magicianstrunk.org/config/reference/api/nuxt/nuxt/variables/nuxt), from `@magicians/config/nuxt`, is the default Nuxt config. It turns auto-imports off, so the app's code imports each component, composable and function by name. It sets:
+
+* `components: false` - Nuxt auto-imports no component of the app.
+* `imports: { autoImport: false }` - Nuxt auto-imports no composable, util or API of Vue and Nuxt.
+
+An app spreads it into its `nuxt.config.ts`, and adds its own settings after it:
+```
+import { nuxt } from '@magicians/config/nuxt';
+import { defineNuxtConfig } from 'nuxt/config';
+
+export default defineNuxtConfig({ ...nuxt, extends: ['./layer'] });
+```
+An app that sets `imports` too spreads the default into it, as in `imports: { ...nuxt.imports, dirs: ['editor'] }`.
+
+Only an app takes it, never a layer. Nuxt merges `imports.autoImport` across an app and its layers, so a layer that sets it sets it for each app that extends the layer. Nuxt reads `components` for each layer on its own. So a layer's `components` folder stays auto-imported in the app, unless the layer sets `components: false` itself.
 ### Check Tasks
 [`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads. The folders that this config's own tools write, such as `dist` and `coverage`, are never an input.
 
