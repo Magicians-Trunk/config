@@ -92,7 +92,7 @@ export const titledButtons = defineRule({
           return;
         }
         const template = templateOfFirstScript(context.filename, context.sourceCode.text);
-        const tooltips = new Set(addedTo(BUILT_IN_TOOLTIPS, context));
+        const tooltips = new Set(addedTo(BUILT_IN_TOOLTIPS, context.options[0]));
         for (const line of template ? untitled(template, tooltips) : []) {
           context.report({ node, messageId: 'untitled', data: { line: String(line) } });
         }

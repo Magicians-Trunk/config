@@ -34,7 +34,7 @@ const spreadsHelper = (
 
 /** Reports each sublabel, and each description of a menu item that can be turned off. */
 function checkMenuItems(context: Context): Visitor {
-  const helpers = addedTo([], context);
+  const helpers = addedTo([], context.options[0]);
   return {
     ObjectExpression(node) {
       const keys = node.properties.map(keyOf);
