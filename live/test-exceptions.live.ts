@@ -7,7 +7,7 @@ import { rmSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { folderOf, linted } from './live-tools.ts';
 
-/** Imports of a Nuxt app's own server, and of its SERVICE's `shared/` by a relative path. */
+/** Imports of a Nuxt app's own server, and of the `shared/` beside it by a relative path. */
 const APP_IMPORTS =
   "import { router } from '../server/router.ts';\nimport { info } from '../shared/contract.ts';\n\nexport const both = [router, info];\n";
 

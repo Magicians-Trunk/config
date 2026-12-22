@@ -8,7 +8,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "packageManager": "pnpm@11.13.1",
-  "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with the SERVICE boundary rule.",
+  "description": "Shared TypeScript, Oxlint, Oxfmt, Vitest and Python tooling config, with lint rules of its own.",
   "homepage": "https://magicianstrunk.org/config",
   "exports": {
     "./typescript/tsconfig.json": "./typescript/tsconfig.json",
@@ -108,7 +108,8 @@
     "format": "vp fmt",
     "prepack": "vp run build",
     "slop:check": "aislop ci",
-    "knip": "knip --tsConfig tsconfig.build.json"
+    "knip": "knip --tsConfig tsconfig.build.json",
+    "live:check": "vp test run --config vitest.live.config.ts"
   },
   "dependencies": {
     "vue": "^3.5.47"
