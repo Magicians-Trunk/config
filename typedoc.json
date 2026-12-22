@@ -8,6 +8,7 @@
     "lint/plugin.ts",
     "lint/rules/attribution.ts",
     "lint/rules/product-comparison.ts",
+    "nuxt/nuxt.ts",
     "vitest/vitest.ts",
     "vitest/repository-git/repository-git.ts",
     "vitest/media-query/media-query.ts",

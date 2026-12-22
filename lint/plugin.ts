@@ -6,6 +6,7 @@ import { noCrossBoundaryImports } from './rules/no-cross-boundary-imports.ts';
 import { noInlineBlockCallbacks } from './rules/no-inline-block-callbacks.ts';
 import { noInlineReasons } from './rules/no-inline-reasons.ts';
 import { noMagicNumbers } from './rules/no-magic-numbers.ts';
+import { noMissingImports } from './rules/no-missing-imports.ts';
 import { noRaisedTimeouts } from './rules/no-raised-timeouts.ts';
 import { noProductComparisons } from './rules/no-product-comparisons.ts';
 import { noSelfContainerQueries } from './rules/no-self-container-queries.ts';
@@ -23,6 +24,7 @@ export default definePlugin({
     'no-inline-block-callbacks': noInlineBlockCallbacks,
     'no-inline-reasons': noInlineReasons,
     'no-magic-numbers': noMagicNumbers,
+    'no-missing-imports': noMissingImports,
     'no-raised-timeouts': noRaisedTimeouts,
     'no-product-comparisons': noProductComparisons,
     'no-self-container-queries': noSelfContainerQueries,

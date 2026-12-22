@@ -1,7 +1,7 @@
 import { createVitestConfig } from './vitest/vitest.ts';
 
 /** The folders of this package's code, one for each kind. */
-const SLICES = '{format,lint,vitest,check-tasks,catalog}';
+const SLICES = '{format,lint,nuxt,vitest,check-tasks,catalog}';
 
 export default createVitestConfig({
   test: {

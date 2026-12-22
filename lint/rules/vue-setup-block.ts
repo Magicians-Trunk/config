@@ -21,10 +21,10 @@ function codeOf(block: SFCBlock) {
  * The blocks of a Vue file as it is on disk now. The file is read at each call, and parsed again
  * unless it holds the text it held at the last parse.
  */
-function descriptorOf(file: string) {
+export function descriptorOf(file: string) {
   const text = readFileSync(file, 'utf8');
   if (parsed?.file !== file || parsed.text !== text) {
-    parsed = { file, text, descriptor: parse(text).descriptor };
+    parsed = { file, text, descriptor: parse(text, { filename: file }).descriptor };
   }
   return parsed.descriptor;
 }
