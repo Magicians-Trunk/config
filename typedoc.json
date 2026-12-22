@@ -13,6 +13,7 @@
     "vitest/repository-git/repository-git.ts",
     "vitest/media-query/media-query.ts",
     "check-tasks/check-tasks.ts",
+    "release/release.ts",
     "lint/rules/no-*.ts",
     "lint/rules/shared-through-alias.ts",
     "lint/rules/titled-buttons.ts"

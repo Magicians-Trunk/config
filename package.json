@@ -52,6 +52,10 @@
       "types": "./dist/check-tasks/check-tasks.d.ts",
       "default": "./dist/check-tasks/check-tasks.js"
     },
+    "./release": {
+      "types": "./dist/release/release.d.ts",
+      "default": "./dist/release/release.js"
+    },
     "./python/ruff.toml": "./python/ruff.toml",
     "./python/pyrightconfig.json": "./python/pyrightconfig.json",
     "./package.json": "./package.json"
@@ -105,6 +109,10 @@
       "./check-tasks": {
         "types": "./dist/check-tasks/check-tasks.d.ts",
         "default": "./dist/check-tasks/check-tasks.js"
+      },
+      "./release": {
+        "types": "./dist/release/release.d.ts",
+        "default": "./dist/release/release.js"
       },
       "./python/ruff.toml": "./python/ruff.toml",
       "./python/pyrightconfig.json": "./python/pyrightconfig.json",
