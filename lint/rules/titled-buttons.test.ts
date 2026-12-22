@@ -31,8 +31,13 @@ testRule('titled-buttons', {
 </div>`),
     component(`<UTooltip text="Restarts the VM">
   <span tabindex="0"><UButton label="Save the VM size" /></span>
-</UTooltip>
-<MagiciansTooltip text="Opens it"><a href="/x">X</a></MagiciansTooltip>`),
+</UTooltip>`),
+    // The option adds a project's own tooltip, and Nuxt UI's stays one.
+    {
+      ...component(`<AppTooltip text="Opens it"><a href="/x">X</a></AppTooltip>
+<UTooltip text="Saves it"><UButton label="Save" /></UTooltip>`),
+      options: [['AppTooltip']],
+    },
     { ...component('<button>Untitled, in the second script</button>', TWO_SCRIPTS), code: SCRIPT },
     (() => {
       const filename = join(folder, 'NoTemplate.vue');
@@ -56,5 +61,10 @@ testRule('titled-buttons', {
       errors: [untitled(6)],
     },
     { ...component('<a class href="/x">X</a>'), errors: [untitled(6)] },
+    // A component that no option names is no tooltip.
+    {
+      ...component('<MagiciansTooltip text="Opens it"><a href="/x">X</a></MagiciansTooltip>'),
+      errors: [untitled(6)],
+    },
   ],
 });

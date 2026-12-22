@@ -2,6 +2,10 @@ import { testRule } from './rule-tester.ts';
 
 const filename = '/repo/packages/app/menu.ts';
 
+/** The whole message for a description of an item that is off, where the option names no helper. */
+const UNDER_LABEL =
+  "A disabled item's description prints under its label. Put the reason in its title.";
+
 testRule('no-inline-reasons', {
   valid: [
     { filename, code: "const item = { label: 'Start', enabled: false, toolTip: why };" },
@@ -11,6 +15,11 @@ testRule('no-inline-reasons', {
       code: "const item = { label: 'Merge', title: why, ...itemUnavailable(why, run) };",
     },
     { filename, code: 'const { sublabel, ...item } = given;' },
+    // A helper that no option names makes no item unavailable.
+    {
+      filename,
+      code: "const item = { label: 'Merge', description: why, ...itemUnavailable(why, run) };",
+    },
     { filename, code: "const item = { label: 'A', description: 'Taken today', disabled: busy };" },
     {
       filename,
@@ -21,7 +30,12 @@ testRule('no-inline-reasons', {
     {
       filename,
       code: "const item = { label: 'Start', enabled: false, sublabel: why };",
-      errors: [{ messageId: 'underName' }],
+      errors: [
+        {
+          message:
+            "A sublabel prints under the item's name on a Mac. Put the reason in the item's toolTip.",
+        },
+      ],
     },
     {
       filename,
@@ -31,7 +45,7 @@ testRule('no-inline-reasons', {
     {
       filename,
       code: "const item = { label: 'Merge', disabled: true, description: why };",
-      errors: [{ messageId: 'underLabel' }],
+      errors: [{ message: UNDER_LABEL }],
     },
     {
       filename,
@@ -40,8 +54,14 @@ testRule('no-inline-reasons', {
     },
     {
       filename,
-      code: "const item = { label: 'Merge', description: why, ...itemUnavailable(why, run) };",
-      errors: [{ messageId: 'underLabel' }],
+      options: [['unavailable', 'locked']],
+      code: "const item = { label: 'Merge', description: why, ...locked(why, run) };",
+      errors: [
+        {
+          message:
+            "A disabled item's description prints under its label. Put the reason in its title, as unavailable or locked does.",
+        },
+      ],
     },
   ],
 });

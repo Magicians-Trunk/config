@@ -1,12 +1,13 @@
 import { defineRule } from 'vite-plus/lint/plugins';
+import { addedTo } from './added-to.ts';
 import { templateOfFirstScript } from './vue-template.ts';
 import type { TemplateElement, TemplateRoot } from './vue-template.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** What a person presses: a button, or a link, native or Nuxt UI's. */
 const PRESSED = new Set(['button', 'UButton', 'a', 'ULink', 'NuxtLink']);
-/** What gives what it holds a tooltip of its own. */
-const TOOLTIPS = new Set(['UTooltip', 'MagiciansTooltip']);
+/** What always gives what it holds a tooltip: Nuxt UI's own. The rule's option adds more. */
+const BUILT_IN_TOOLTIPS: readonly string[] = ['UTooltip'];
 
 /**
  * Whether an element has a tooltip: a `title`, bound or not, or a `v-bind` of an object, which may
@@ -23,8 +24,11 @@ function titled({ tag, props }: TemplateElement) {
   });
 }
 
-/** The line of each button or link in a template with no tooltip, nor a tooltip around it. */
-function untitled(root: TemplateRoot): number[] {
+/**
+ * The line of each button or link in a template with no tooltip, nor one of the components
+ * `tooltips` around it.
+ */
+function untitled(root: TemplateRoot, tooltips: ReadonlySet<string>): number[] {
   const lines: number[] = [];
   const visit = (parent: TemplateRoot | TemplateElement, inTooltip: boolean) => {
     for (const node of parent.children) {
@@ -34,7 +38,7 @@ function untitled(root: TemplateRoot): number[] {
       if (PRESSED.has(node.tag) && !inTooltip && !titled(node)) {
         lines.push(node.loc.start.line);
       }
-      visit(node, inTooltip || TOOLTIPS.has(node.tag));
+      visit(node, inTooltip || tooltips.has(node.tag));
     }
   };
   visit(root, false);
@@ -43,8 +47,10 @@ function untitled(root: TemplateRoot): number[] {
 
 /**
  * Every button and link in a Vue template has a tooltip, as the frontend standard's "Tooltips say
- * why" asks. The tooltip is a `title`, or a tooltip around it. A skip link is the one exception. Oxlint never
- * lints a component with no `<script>` block, so the rule never checks it.
+ * why" asks. The tooltip is a `title`, or a tooltip component around it. Nuxt UI's `UTooltip`
+ * is one, and the rule's option adds the project's own, as in `['error', ['AppTooltip']]`. A skip
+ * link is the one exception. Oxlint never lints a component with no `<script>` block, so the rule
+ * never checks it.
  *
  * @example
  * Fails, in a Vue template:
@@ -66,7 +72,14 @@ export const titledButtons = defineRule({
       description: 'Require every button and link in a Vue template to have a tooltip',
       url: ruleUrl('titled-buttons'),
     },
-    schema: [],
+    schema: [
+      {
+        type: 'array',
+        description: "The project's own tooltip components, beside UTooltip",
+        items: { type: 'string' },
+        uniqueItems: true,
+      },
+    ],
     messages: {
       untitled:
         'This button or link (template line {{line}}) has no tooltip. Give it a title that says what it does, or why it cannot.',
@@ -79,7 +92,8 @@ export const titledButtons = defineRule({
           return;
         }
         const template = templateOfFirstScript(context.filename, context.sourceCode.text);
-        for (const line of template ? untitled(template) : []) {
+        const tooltips = new Set(addedTo(BUILT_IN_TOOLTIPS, context));
+        for (const line of template ? untitled(template, tooltips) : []) {
           context.report({ node, messageId: 'untitled', data: { line: String(line) } });
         }
       },
