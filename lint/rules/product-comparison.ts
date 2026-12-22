@@ -33,8 +33,8 @@ function brandPattern(brand: string): string {
  * it.". "Opens the file as Scrivener if it is installed." and "Editors such as VS Code open the
  * folder." do not match either. Nor do "Opens the project as Scrivener in a new window.", "Reloads
  * the binder as Scrivener saves a new version." and "Reads the title Scrivener's binder shows.".
- * After a mark, "as" with a verb and a or an still matches when it gives a cause, as in "Waits, as
- * Scrivener holds a lock on the file.". Such a sentence says "since" or "while" instead.
+ * After a mark, "as" with a verb and a or an matches even when it gives a cause. Such a sentence says
+ * "while" instead, as in "Waits, while Scrivener holds a lock on the file.".
  */
 export function productComparison(brand: string): RegExp {
   const brandName = brandPattern(brand);

@@ -2,6 +2,7 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, Visitor } from 'vite-plus/lint/plugins';
 import { importSources } from './import-sources.ts';
+import { isOutside } from './is-outside.ts';
 import { ruleUrl } from '../rule-url.ts';
 
 /** The SERVICE folder that holds the nearest `app/` above `file`, or undefined outside one. */
@@ -27,7 +28,7 @@ function checkSharedImports(context: Context): Visitor {
       return;
     }
     const target = relative(shared, resolve(dirname(context.filename), source.value));
-    if (target === '' || target.startsWith('..')) {
+    if (target === '' || isOutside(target)) {
       return;
     }
     const alias = posix.join('#shared', ...target.split(sep));

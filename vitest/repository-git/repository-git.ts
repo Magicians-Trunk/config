@@ -9,6 +9,8 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import { isOutside } from '../../lint/rules/is-outside.ts';
+
 /** Why a test may not run `program` with `list` in `folder`, or none when it may. */
 export type Refusal = (
   program: string,
@@ -40,7 +42,7 @@ function isRun(value: unknown): value is Run {
 /** Whether `folder` is `within` or a folder inside it. */
 function inside(folder: string, within: string) {
   const path = relative(within, folder);
-  return path === '' || (!path.startsWith('..') && !path.startsWith('/'));
+  return !isOutside(path) && !path.startsWith('/');
 }
 
 /** The repository `folder` is in: the nearest folder that holds a `.git`, from it up, or none. */
