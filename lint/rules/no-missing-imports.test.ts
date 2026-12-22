@@ -30,8 +30,14 @@ function plainComponent(code: string, template: string) {
   return { filename, code: `${code}\n` };
 }
 
+/** A plain script that stands before a `<script setup>` block, and holds `code`. */
+const plainScript = (code: string) => `<script lang="ts">\n${code}\n</script>\n`;
+
 const filename = '/repo/app/use-count.ts';
+/** A file of types alone. */
+const typesFile = '/repo/app/env.d.ts';
 const missing = (name: string) => ({ messageId: 'missing', data: { name } });
+const ownGlobal = (name: string) => ({ messageId: 'ownGlobal', data: { name } });
 const inTemplate = (name: string, line = TEMPLATE_LINE) => ({
   messageId: 'missingInTemplate',
   data: { name, line: String(line) },
@@ -90,6 +96,73 @@ testRule('no-missing-imports', {
       ),
     ),
     component("defineProps(['path']);", '<p>{{ path }}</p>'),
+    // A namespace of types, at any depth.
+    {
+      filename,
+      code: 'export interface Env extends NodeJS.ProcessEnv {}\nexport class E extends Error implements NodeJS.ErrnoException {}\nexport type Deep = A.B.C;',
+    },
+    { filename, code: 'export declare class K extends Unk<string> {}\nexport type { Bar };' },
+    { filename, code: 'export { type Bar };' },
+    {
+      filename: typesFile,
+      code: 'interface A extends B.C {}\ndeclare class K extends Unk {}\nexport type { Bar };\nexport default Known;',
+    },
+    // The file declares its own globals.
+    {
+      filename,
+      code: 'declare global { var __S__: number; function started(): void; }\nexport const at = [__S__, started()];',
+    },
+    // Nuxt sets it on `globalThis`, so it is no auto-import.
+    { filename, code: "export const rows = await $fetch('/rows');" },
+    // A guard makes the name safe where it holds.
+    ...[
+      "export const b = typeof BUILD !== 'undefined' ? BUILD : 'x';",
+      "export const b = typeof BUILD === 'undefined' ? 'x' : BUILD.name;",
+      "export const b = typeof BUILD != 'undefined' && 2 > 1 && BUILD();",
+      "export const b = typeof BUILD === 'undefined' || 2 > 1 ? 'x' : BUILD;",
+      "export const b = typeof BUILD !== 'undefined' && 2 > 1 ? BUILD : 'x';",
+      "export const b = 2 > 1 && typeof BUILD !== 'undefined' ? BUILD : 'x';",
+      "if (typeof BUILD === 'function') { BUILD(); }",
+      "if (typeof BUILD == 'undefined') { stop(); } else { BUILD(); }",
+    ].map((code) => ({ filename, code, options: [['stop']] })),
+    component(
+      'const one = 1;',
+      "<p @click=\"typeof later === 'function' && later()\">{{ typeof gone }} {{ typeof BUILD !== 'undefined' ? BUILD : one }}</p>",
+    ),
+    // The declarations of one namespace or enum share their names.
+    {
+      filename,
+      code: 'export namespace N { export const a = 1; export namespace M { export const c = 1; } }\nexport namespace N { export const b = a; export namespace M { export const d = c + a; } }\nexport enum Z { A = 1 }\nexport enum Z { B = A }',
+    },
+    // Vue gives a prop to the template in camel case.
+    component("defineProps(['foo-bar']);", '<p>{{ fooBar }}</p>'),
+    component(
+      "defineProps({ 'foo-bar': String });\ndefineModel('full-name');",
+      '<p>{{ fooBar }} {{ fullName }}</p>',
+    ),
+    // The options of a plain script beside the setup block give the template names too.
+    ...[
+      'export default { data: () => ({ size: 1 }) };',
+      'export default defineComponent({ computed: { size: () => 1 } });',
+      'export default { ...shared };',
+      'export default shared;',
+      'export default { [shared]: 1 };',
+      'export default { 1: shared };',
+    ].map((code) => component('const one = 1;', '<p>{{ size }} {{ one }}</p>', plainScript(code))),
+    ...[
+      'export default { components: { AppCard } };',
+      "export default defineComponent({ 'extends': shared });",
+      'export default { ...shared };',
+    ].map((code) => component('const one = 1;', '<AppCard :one />', plainScript(code))),
+    // A dynamic component's static name, of an element, of Vue's own and of the option's.
+    component(
+      "import AppCard from './app-card.vue';",
+      '<component is="p" /><component is="Transition" /><component is="AppCard" /><component is />',
+    ),
+    {
+      ...component('const at = 1;', '<component is="RouterLink" :at />'),
+      options: [['RouterLink']],
+    },
     // A plain script gives its template names through the component's options.
     plainComponent(
       "import { defineComponent } from 'vue';\nexport default defineComponent({ data: () => ({ size: 1 }) });",
@@ -159,6 +232,75 @@ testRule('no-missing-imports', {
     {
       ...component('defineProps();', '<p>{{ useLabel() }}</p>'),
       errors: [inTemplate('useLabel')],
+    },
+    // A guard says nothing of the branch where the name is not there, nor of another name.
+    ...[
+      "export const b = typeof BUILD === 'undefined' ? BUILD : 'x';",
+      "export const b = typeof other !== 'undefined' ? BUILD : 'x';",
+      "export const b = typeof BUILD !== 'undefined' || BUILD;",
+      "export const b = typeof BUILD !== 'undefined' || 2 > 1 ? BUILD : 'x';",
+      "export const b = typeof BUILD === 'undefined' && 2 > 1 ? 'x' : BUILD;",
+      "if (typeof BUILD !== 'undefined') { typeof 1; } else { BUILD(); }",
+      "if (typeof BUILD < 'undefined') { BUILD(); }",
+      'if (typeof BUILD === 1) { BUILD(); }',
+      'if (Boolean(1)) { BUILD(); }',
+      'if (void 0 === 1) { BUILD(); }',
+    ].map((code) => ({ filename, code, errors: [missing('BUILD')] })),
+    // A class uses the class that it extends, and an export the value that it gives.
+    { filename, code: 'export class K extends Unk.Deep {}', errors: [missing('Unk')] },
+    { filename, code: 'export { bar };', errors: [missing('bar')] },
+    // A local name of a function in one declaration is no name of the enum's or namespace's own.
+    {
+      filename,
+      code: 'export enum Z { A = (() => { const one = 1; return one; })() }\nexport enum Z { B = one }',
+      errors: [missing('one')],
+    },
+    // Enums of two names share nothing.
+    {
+      filename,
+      code: 'export enum Y { A = 1 }\nexport enum Z { B = A }',
+      errors: [missing('A')],
+    },
+    // What the project's option is for: a name that a build sets, and the globals of a worker.
+    {
+      filename,
+      code: "importScripts('a.js');\n__BUILD__;",
+      errors: [ownGlobal('importScripts'), ownGlobal('__BUILD__')],
+    },
+    // A component may have the name of a global of the browser.
+    {
+      ...component('const one = 1;', '<Navigation :one /><Image /><Text /><Option /><Status />'),
+      errors: ['Navigation', 'Image', 'Text', 'Option', 'Status'].map((name) => inTemplate(name)),
+    },
+    {
+      ...component('const one = 1;', '<p :one />\n<component is="UButton" />'),
+      errors: [inTemplate('UButton', TEMPLATE_LINE + 1)],
+    },
+    {
+      ...component('const one = 1;', "<p :one>{{ typeof BUILD === 'undefined' ? BUILD : 1 }}</p>"),
+      errors: [inTemplate('BUILD')],
+    },
+    // A tagged template has a tag of its own, and a place that is not the file's.
+    {
+      ...component('const one = 1;', '<p :one>\n{{ css`a` }}\n<UButton /></p>'),
+      errors: [inTemplate('css', TEMPLATE_LINE + 1), inTemplate('UButton', TEMPLATE_LINE + 2)],
+    },
+    // Options that give the template nothing hide nothing, and data hides no component.
+    {
+      ...component(
+        'const one = 1;',
+        '<UCard :one>{{ size }}</UCard>',
+        '<script lang="ts">export default { name: \'AppCard\', inheritAttrs: false };</script>\n',
+      ),
+      errors: [inTemplate('UCard', TEMPLATE_LINE + 1), inTemplate('size', TEMPLATE_LINE + 1)],
+    },
+    {
+      ...component(
+        'const one = 1;',
+        '<UCard :one>{{ size }}</UCard>',
+        '<script lang="ts">export default { data: () => ({}) };</script>\n',
+      ),
+      errors: [inTemplate('UCard', TEMPLATE_LINE + 1)],
     },
     // The template is checked with the setup block, and not again with the plain script.
     {
