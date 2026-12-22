@@ -69,5 +69,11 @@ testRule('shared-through-alias', {
       output: "const m = await import('#shared/x.ts');",
       errors: error('#shared/x.ts'),
     },
+    {
+      filename: '/repo/services/notes/app/fixtures/a.ts',
+      code: 'const m = await import(`../../shared/x.ts`);',
+      output: "const m = await import('#shared/x.ts');",
+      errors: error('#shared/x.ts'),
+    },
   ],
 });

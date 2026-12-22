@@ -38,19 +38,15 @@ export type CacheInput = NonNullable<TaskCache['input']>[number];
 /** A glob resolved from the workspace root, as Vite Task takes it. */
 export type WorkspaceGlob = Extract<CacheInput, { pattern: string }> & { base: 'workspace' };
 
-/** What an install, a build and a test write: never an input. */
-const generated = [
+/** The folders that this config's own tools write, which are never an input. */
+const TOOL_FOLDERS = [
   'node_modules',
   'coverage',
   'dist',
   '.nuxt',
   '.output',
   '.data',
-  'storybook-static',
-  'release',
-  'desktop-out',
-  'charts',
-  // Python tooling's environment and caches (uv, ruff, pytest, coverage).
+  // The Python tools' environment and caches (uv, ruff, pytest, coverage).
   '.venv',
   '.ruff_cache',
   '.pytest_cache',
@@ -96,6 +92,17 @@ function commandLine(folder: string, command: CheckCommands[string]): string {
   return first === undefined ? vitest : `${first} && ${vitest}`;
 }
 
+/** The settings of `checkTasks` for a package. */
+export interface CheckTasksOptions {
+  /**
+   * The folders and files that the package's own tools write, each as its path in the package. An
+   * example is `release`, or `chart/charts` and `chart/Chart.lock` for a Helm chart in `chart`. No
+   * task takes one as an input. A folder of the same name elsewhere, such as in another package of
+   * the workspace, stays an input.
+   */
+  generated?: readonly string[];
+}
+
 /** The fields of a `package.json` that list the packages it depends on, each with its version. */
 interface DependencyLists {
   dependencies?: Record<string, string>;
@@ -131,16 +138,19 @@ function packageFolders(folder: string, found = new Set<string>()): Set<string> 
  * Vite Task definitions for a package's checks, cached on what they read. That is the package,
  * every workspace package it depends on, and the workspace's lockfile and root config. A change to
  * any of them runs the task again. The cache restores nothing but its output to the terminal.
- * `build` caches on the files that it reads, as Vite Task records them. A SERVICE's build reads
- * only part of the packages it depends on.
+ * `build` caches on the files that it reads, as Vite Task records them. A package's build can
+ * read only part of the packages it depends on. The package names the folders and files that its own
+ * tools write in `options`, and no task takes one as an input.
  */
 export function checkTasks<Name extends string>(
   packageFolder: string,
   commands: Record<Name, CheckCommands[string]>,
+  options?: CheckTasksOptions,
 ): Record<Name, CheckTask>;
 export function checkTasks(
   packageFolder: string,
   commands: CheckCommands,
+  options: CheckTasksOptions = {},
 ): Record<string, CheckTask> {
   const root = workspaceRoot(packageFolder);
   if (root === undefined) {
@@ -149,12 +159,15 @@ export function checkTasks(
     );
   }
   const excluded = [
-    ...generated.map((folder) => glob(`!**/${folder}/**`)),
-    glob('!**/Chart.lock'),
+    ...TOOL_FOLDERS.map((folder) => glob(`!**/${folder}/**`)),
+    // Vite Task reads `chart/Chart.lock/**` as the file `chart/Chart.lock` too.
+    ...(options.generated ?? []).map((path) =>
+      glob(`!${join(relative(root, packageFolder), path, '**')}`),
+    ),
     // Finder's folder settings: git ignores them, and they change whenever someone opens a folder.
     glob('!**/.DS_Store'),
     // The scratch folder at the workspace root. A build lists the root, so a file there would
-    // rebuild every SERVICE.
+    // run every build again.
     glob('!.scratch/**'),
   ];
   const input = [

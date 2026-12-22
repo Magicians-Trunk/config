@@ -22,13 +22,13 @@ function checkAppImports(context: Context): Visitor {
     return {};
   }
   const server = join(owner, 'server');
-  return importSources((source) => {
-    if (!source.value.startsWith('.')) {
+  return importSources(({ name, node }) => {
+    if (!name.startsWith('.')) {
       return;
     }
-    const target = relative(server, resolve(dirname(context.filename), source.value));
+    const target = relative(server, resolve(dirname(context.filename), name));
     if (!isOutside(target)) {
-      context.report({ node: source, messageId: 'appServer' });
+      context.report({ node, messageId: 'appServer' });
     }
   });
 }

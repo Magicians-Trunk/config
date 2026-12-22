@@ -7,7 +7,7 @@ import { ruleUrl } from '../rule-url.ts';
 
 /** Reports each string, comment and TSDoc block that compares the code with a brand. */
 function checkText(context: Context): Visitor {
-  const comparisons = addedTo([], context).map((brand) => ({
+  const comparisons = addedTo([], context.options[0]).map((brand) => ({
     brand,
     pattern: productComparison(brand),
   }));
