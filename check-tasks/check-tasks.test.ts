@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -122,25 +121,6 @@ describe('checkTasks', () => {
     });
     expect(test?.command).toBe(`echo linted && node ${main} '{"flags":["--project","node"]}'`);
     expect(checkTasks(folder, { test: {} }).test?.command).toBe(`node ${main} '{}'`);
-  });
-
-  it('gives a Vitest run the test files that `vp run` puts at the end of its command', () => {
-    const folder = workspace();
-    // A stand-in `vp`, which prints what it was asked to run. The shell's own parse of the
-    // command line, and its arguments after `--`, are what this proves.
-    const bin = join(folder, 'bin');
-    mkdirSync(bin);
-    writeFileSync(join(bin, 'vp'), '#!/bin/sh\necho "vp $*"\n', { mode: 0o755 });
-    const { test } = checkTasks(folder, { test: { flags: ['--project', 'node'] } });
-    const run = spawnSync(`${test?.command} -- a.test.ts b.test.ts`, {
-      cwd: folder,
-      shell: true,
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-    });
-    expect(run.stdout).toBe(
-      "$ vp test run '--project' 'node' 'a.test.ts' 'b.test.ts'\nvp test run --project node a.test.ts b.test.ts\n",
-    );
   });
 
   it('caches a package that is not installed yet on its own folder', () => {

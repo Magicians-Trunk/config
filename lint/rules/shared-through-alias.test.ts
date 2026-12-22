@@ -16,6 +16,9 @@ testRule('shared-through-alias', {
     { filename: page, code: 'const m = await import(name);' },
     { filename: page, code: "import { x } from '../../../other/shared/x.ts';" },
     { filename: page, code: "import { x } from '../../shared';" },
+    { filename: page, code: "import { x } from '../bla';" },
+    { filename: page, code: "import { x } from '../../..cache/x.ts';" },
+    { filename: page, code: "import { x } from '../..';" },
     {
       filename: '/repo/services/notes/server/router.ts',
       code: "import { limit } from '../shared/fields.ts';",
@@ -30,6 +33,12 @@ testRule('shared-through-alias', {
     },
   ],
   invalid: [
+    {
+      filename: page,
+      code: "import { x } from '../../shared/..cache/x.ts';",
+      output: "import { x } from '#shared/..cache/x.ts';",
+      errors: error('#shared/..cache/x.ts'),
+    },
     {
       filename: page,
       code: "import { limit } from '../../shared/fields.ts';",

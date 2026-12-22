@@ -39,6 +39,12 @@ describe('gitIn()', () => {
     expect(refuse('/usr/bin/git', [], `${repo}/packages`)).toBe(refusedGit(`${repo}/packages`));
   });
 
+  it('takes a folder whose name starts with two dots as inside', () => {
+    expect(refuse('git', ['status'], `${repo}/..cache`)).toBe(refusedGit(`${repo}/..cache`));
+    expect(refuse('git', ['status'], `${temporary}/..cache`)).toBeUndefined();
+    expect(refuse('git', ['status'], '/work')).toBeUndefined();
+  });
+
   it("lets git run outside the repository, and in a test's own temporary folders", () => {
     expect(refuse('git', ['status'], '/work/other')).toBeUndefined();
     expect(refuse('git', ['status'], '/work/trunk-other')).toBeUndefined();
