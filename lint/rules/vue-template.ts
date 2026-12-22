@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { camelize, capitalize } from 'vue';
 import { parse } from 'vue/compiler-sfc';
 import type { SFCTemplateBlock } from 'vue/compiler-sfc';
 
@@ -8,6 +9,9 @@ export type TemplateRoot = NonNullable<SFCTemplateBlock['ast']>;
 type TemplateNode = TemplateRoot | TemplateRoot['children'][number];
 /** An element of a template: a node with a tag, attributes and directives. */
 export type TemplateElement = Extract<TemplateNode, { props: unknown; tag: string }>;
+
+/** A component's name in Pascal case. Vue takes a tag in kebab case too, as `<app-tooltip>`. */
+export const componentName = (tag: string) => capitalize(camelize(tag));
 
 /**
  * The template of the Vue file `filename`, when `code` is its first `<script>` block, and none for

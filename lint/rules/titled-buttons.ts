@@ -1,7 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
-import { camelize, capitalize } from 'vue';
 import { addedTo } from './added-to.ts';
-import { templateOfFirstScript } from './vue-template.ts';
+import { componentName, templateOfFirstScript } from './vue-template.ts';
 import type { TemplateElement, TemplateRoot } from './vue-template.ts';
 import { ruleUrl } from '../rule-url.ts';
 
@@ -11,9 +10,6 @@ const PRESSED_ELEMENTS = new Set(['button', 'a']);
 const PRESSED_COMPONENTS = new Set(['UButton', 'ULink', 'NuxtLink']);
 /** What always gives what it holds a tooltip: Nuxt UI's own. The rule's option adds more. */
 const BUILT_IN_TOOLTIPS: readonly string[] = ['UTooltip'];
-
-/** A component's name in Pascal case. Vue takes a tag in kebab case too, as `<app-tooltip>`. */
-const componentName = (tag: string) => capitalize(camelize(tag));
 
 /** Whether a tag is a button or a link. */
 const pressed = (tag: string) =>
