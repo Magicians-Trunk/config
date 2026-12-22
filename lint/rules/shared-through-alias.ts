@@ -25,20 +25,20 @@ function checkSharedImports(context: Context): Visitor {
     return {};
   }
   const shared = join(service, 'shared');
-  return importSources((source, typeOnly) => {
-    if (typeOnly || !source.value.startsWith('.')) {
+  return importSources(({ name, node }, typeOnly) => {
+    if (typeOnly || !name.startsWith('.')) {
       return;
     }
-    const target = relative(shared, resolve(dirname(context.filename), source.value));
+    const target = relative(shared, resolve(dirname(context.filename), name));
     if (target === '' || isOutside(target)) {
       return;
     }
     const alias = posix.join('#shared', ...target.split(sep));
     context.report({
-      node: source,
+      node,
       messageId: 'relativeShared',
       data: { alias },
-      fix: (fixer) => fixer.replaceText(source, `'${alias}'`),
+      fix: (fixer) => fixer.replaceText(node, `'${alias}'`),
     });
   });
 }

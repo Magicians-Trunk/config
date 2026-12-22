@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { defineRule } from 'vite-plus/lint/plugins';
-import type { Context, ESTree, Visitor } from 'vite-plus/lint/plugins';
+import type { Context, Visitor } from 'vite-plus/lint/plugins';
 import { addedTo, optionAt } from './added-to.ts';
 import { importSources } from './import-sources.ts';
+import type { ImportSource } from './import-sources.ts';
 import { workspaceRoot } from '../../check-tasks/workspace-root.ts';
 import { ruleUrl } from '../rule-url.ts';
 
@@ -123,26 +124,26 @@ function checkAllBoundaries(context: Context): Visitor {
   const root = workspaceRoot(dirname(context.filename));
   const namedPackage = namedPackageOf(context);
   const crossed = root === undefined ? () => undefined : crossedFolder(context, root);
-  const check = (source: ESTree.StringLiteral) => {
-    const name = namedPackage(source.value);
+  const check = ({ name: source, node }: ImportSource) => {
+    const name = namedPackage(source);
     if (name !== undefined) {
       const file = root === undefined ? context.filename : relative(root, context.filename);
       context.report({
-        node: source,
+        node,
         messageId: 'namedPackage',
-        data: { file, source: source.value, name },
+        data: { file, source, name },
       });
       return;
     }
-    const data = crossed(source.value);
+    const data = crossed(source);
     if (data !== undefined) {
-      context.report({ node: source, messageId: 'crossBoundary', data });
+      context.report({ node, messageId: 'crossBoundary', data });
     }
   };
   return {
     ...importSources(check),
     // The type `import('@acme/app').Note`, which `importSources` leaves out.
-    TSImportType: (node) => check(node.source),
+    TSImportType: ({ source }) => check({ name: source.value, node: source }),
   };
 }
 

@@ -56,6 +56,9 @@ testRule('no-cross-boundary-imports', {
     { filename: alpha, code: "import { self } from '@magicians/alpha/contract';" },
     { filename: alpha, code: 'const m = await import(name);' },
     { filename: alpha, code: 'const m = await import(1);' },
+    // The name of a module with an expression in it is not known.
+    { filename: alpha, code: 'const m = await import(`beta-server/${name}`);' },
+    { filename: alpha, code: 'import db = beta.db;' },
     { filename: alpha, code: 'export const value = 1;' },
     { filename: proxy, code: "import { app } from '../../server/app.ts';" },
     { filename: kit, code: "import { x } from '../../kit/src/x.ts';" },
@@ -123,6 +126,13 @@ testRule('no-cross-boundary-imports', {
         { messageId: 'crossBoundary', data: { from: 'this package', to: 'services/alpha' } },
       ],
     },
+    {
+      filename: alpha,
+      code: "type Db = import('../../beta/src/db.ts').Db;",
+      errors: [
+        { messageId: 'crossBoundary', data: { from: 'services/alpha', to: 'services/beta' } },
+      ],
+    },
     // A file in a folder that the option adds names its own boundary.
     {
       filename: alpha,
@@ -155,6 +165,8 @@ testRule('no-cross-boundary-imports', {
       "const g = await import('@magicians/gamma');",
       "import type { G } from '@magicians/gamma';",
       "type G = import('@magicians/gamma').G;",
+      'const g = await import(`@magicians/gamma`);',
+      "import g = require('@magicians/gamma');",
       "export { g } from '@magicians/gamma';",
       "export * from '@magicians/gamma';",
     ].map((code) => ({
