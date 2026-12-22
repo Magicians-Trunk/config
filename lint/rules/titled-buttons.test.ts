@@ -38,6 +38,18 @@ testRule('titled-buttons', {
 <UTooltip text="Saves it"><UButton label="Save" /></UTooltip>`),
       options: [['AppTooltip']],
     },
+    // Vue takes a component's name in kebab case too, in the template and in the option.
+    {
+      ...component(`<app-tooltip text="Opens it"><a href="/x">X</a></app-tooltip>
+<u-tooltip text="Saves it"><u-button label="Save" /></u-tooltip>`),
+      options: [['AppTooltip']],
+    },
+    {
+      ...component('<AppTooltip text="Opens it"><a href="/x">X</a></AppTooltip>'),
+      options: [['app-tooltip']],
+    },
+    // A project's own component is not the native element whose name it capitalizes.
+    component('<Button>Open</Button>'),
     { ...component('<button>Untitled, in the second script</button>', TWO_SCRIPTS), code: SCRIPT },
     (() => {
       const filename = join(folder, 'NoTemplate.vue');
@@ -61,9 +73,15 @@ testRule('titled-buttons', {
       errors: [untitled(6)],
     },
     { ...component('<a class href="/x">X</a>'), errors: [untitled(6)] },
+    {
+      ...component(
+        '<div>\n  <u-button label="Save" />\n  <nuxt-link to="/a">A</nuxt-link>\n</div>',
+      ),
+      errors: [untitled(7), untitled(8)],
+    },
     // A component that no option names is no tooltip.
     {
-      ...component('<MagiciansTooltip text="Opens it"><a href="/x">X</a></MagiciansTooltip>'),
+      ...component('<OtherTooltip text="Opens it"><a href="/x">X</a></OtherTooltip>'),
       errors: [untitled(6)],
     },
   ],

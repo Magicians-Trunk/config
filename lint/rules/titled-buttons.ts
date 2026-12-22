@@ -1,13 +1,23 @@
 import { defineRule } from 'vite-plus/lint/plugins';
+import { camelize, capitalize } from 'vue';
 import { addedTo } from './added-to.ts';
 import { templateOfFirstScript } from './vue-template.ts';
 import type { TemplateElement, TemplateRoot } from './vue-template.ts';
 import { ruleUrl } from '../rule-url.ts';
 
-/** What a person presses: a button, or a link, native or Nuxt UI's. */
-const PRESSED = new Set(['button', 'UButton', 'a', 'ULink', 'NuxtLink']);
+/** The native elements that a person presses: a button, or a link. */
+const PRESSED_ELEMENTS = new Set(['button', 'a']);
+/** The components that a person presses: Nuxt UI's button and link, and Nuxt's own link. */
+const PRESSED_COMPONENTS = new Set(['UButton', 'ULink', 'NuxtLink']);
 /** What always gives what it holds a tooltip: Nuxt UI's own. The rule's option adds more. */
 const BUILT_IN_TOOLTIPS: readonly string[] = ['UTooltip'];
+
+/** A component's name in Pascal case. Vue takes a tag in kebab case too, as `<app-tooltip>`. */
+const componentName = (tag: string) => capitalize(camelize(tag));
+
+/** Whether a tag is a button or a link. */
+const pressed = (tag: string) =>
+  PRESSED_ELEMENTS.has(tag) || PRESSED_COMPONENTS.has(componentName(tag));
 
 /**
  * Whether an element has a tooltip: a `title`, bound or not, or a `v-bind` of an object, which may
@@ -35,10 +45,10 @@ function untitled(root: TemplateRoot, tooltips: ReadonlySet<string>): number[] {
       if (!('tag' in node)) {
         continue;
       }
-      if (PRESSED.has(node.tag) && !inTooltip && !titled(node)) {
+      if (pressed(node.tag) && !inTooltip && !titled(node)) {
         lines.push(node.loc.start.line);
       }
-      visit(node, inTooltip || tooltips.has(node.tag));
+      visit(node, inTooltip || tooltips.has(componentName(node.tag)));
     }
   };
   visit(root, false);
@@ -48,9 +58,9 @@ function untitled(root: TemplateRoot, tooltips: ReadonlySet<string>): number[] {
 /**
  * Every button and link in a Vue template has a tooltip, as the frontend standard's "Tooltips say
  * why" asks. The tooltip is a `title`, or a tooltip component around it. Nuxt UI's `UTooltip`
- * is one, and the rule's option adds the project's own, as in `['error', ['AppTooltip']]`. A skip
- * link is the one exception. Oxlint never lints a component with no `<script>` block, so the rule
- * never checks it.
+ * is one, and the rule's option adds the project's own, as in `['error', ['AppTooltip']]`. A tag
+ * in kebab case, `<app-tooltip>`, names the same component. A skip link is the one exception. Oxlint
+ * never lints a component with no `<script>` block, so the rule never checks it.
  *
  * @example
  * Fails, in a Vue template:
@@ -92,7 +102,7 @@ export const titledButtons = defineRule({
           return;
         }
         const template = templateOfFirstScript(context.filename, context.sourceCode.text);
-        const tooltips = new Set(addedTo(BUILT_IN_TOOLTIPS, context.options[0]));
+        const tooltips = new Set(addedTo(BUILT_IN_TOOLTIPS, context.options[0]).map(componentName));
         for (const line of template ? untitled(template, tooltips) : []) {
           context.report({ node, messageId: 'untitled', data: { line: String(line) } });
         }

@@ -2,7 +2,7 @@ import { testRule } from './rule-tester.ts';
 
 const filename = '/repo/packages/app/menu.ts';
 
-/** The whole message for a description of an item that is off, where the option names no helper. */
+/** The whole message for a description of an item that is off. */
 const UNDER_LABEL =
   "A disabled item's description prints under its label. Put the reason in its title.";
 
@@ -15,6 +15,12 @@ testRule('no-inline-reasons', {
       code: "const item = { label: 'Merge', title: why, ...itemUnavailable(why, run) };",
     },
     { filename, code: 'const { sublabel, ...item } = given;' },
+    // A computed member's name is not known, so it is no named helper.
+    {
+      filename,
+      options: [['locked']],
+      code: "const item = { label: 'Merge', description: why, ...menu[locked](why, run) };",
+    },
     // A helper that no option names makes no item unavailable.
     {
       filename,
@@ -56,12 +62,14 @@ testRule('no-inline-reasons', {
       filename,
       options: [['unavailable', 'locked']],
       code: "const item = { label: 'Merge', description: why, ...locked(why, run) };",
-      errors: [
-        {
-          message:
-            "A disabled item's description prints under its label. Put the reason in its title, as unavailable or locked does.",
-        },
-      ],
+      errors: [{ message: UNDER_LABEL }],
+    },
+    // A helper that is a method of an object.
+    {
+      filename,
+      options: [['locked']],
+      code: "const item = { label: 'Merge', description: why, ...menu.locked(why, run) };",
+      errors: [{ message: UNDER_LABEL }],
     },
   ],
 });

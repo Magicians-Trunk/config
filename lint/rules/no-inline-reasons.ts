@@ -22,15 +22,32 @@ function keyOf(property: ESTree.ObjectExpression['properties'][number]): string 
   return property.type === 'Property' ? keyName(property.key) : undefined;
 }
 
+/**
+ * The name of the function that a call names: `locked` in `locked(…)` and in `menu.locked(…)`. It is
+ * undefined for any other callee.
+ */
+function calleeName({ callee }: ESTree.CallExpression): string | undefined {
+  if (callee.type === 'Identifier') {
+    return callee.name;
+  }
+  return callee.type === 'MemberExpression' &&
+    !callee.computed &&
+    callee.property.type === 'Identifier'
+    ? callee.property.name
+    : undefined;
+}
+
 /** Whether a property spreads a call of one of `helpers`, which make an item unavailable. */
-const spreadsHelper = (
+function spreadsHelper(
   property: ESTree.ObjectExpression['properties'][number],
   helpers: readonly string[],
-) =>
-  property.type === 'SpreadElement' &&
-  property.argument.type === 'CallExpression' &&
-  property.argument.callee.type === 'Identifier' &&
-  helpers.includes(property.argument.callee.name);
+): boolean {
+  if (property.type !== 'SpreadElement' || property.argument.type !== 'CallExpression') {
+    return false;
+  }
+  const name = calleeName(property.argument);
+  return name !== undefined && helpers.includes(name);
+}
 
 /** Reports each sublabel, and each description of a menu item that can be turned off. */
 function checkMenuItems(context: Context): Visitor {
@@ -44,11 +61,7 @@ function checkMenuItems(context: Context): Visitor {
       }
       const off = node.properties.some((each) => turnsOff(each) || spreadsHelper(each, helpers));
       if (keys.includes('description') && off) {
-        context.report({
-          node: at('description'),
-          messageId: helpers.length === 0 ? 'underLabel' : 'underLabelWithHelper',
-          data: { helpers: helpers.join(' or ') },
-        });
+        context.report({ node: at('description'), messageId: 'underLabel' });
       }
     },
   };
@@ -96,8 +109,6 @@ export const noInlineReasons = defineRule({
         "A sublabel prints under the item's name on a Mac. Put the reason in the item's toolTip.",
       underLabel:
         "A disabled item's description prints under its label. Put the reason in its title.",
-      underLabelWithHelper:
-        "A disabled item's description prints under its label. Put the reason in its title, as {{helpers}} does.",
     },
   },
   create: checkMenuItems,
