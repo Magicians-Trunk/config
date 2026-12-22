@@ -5,7 +5,7 @@
  */
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -37,10 +37,13 @@ function isRun(value: unknown): value is Run {
   return typeof value === 'function';
 }
 
-/** Whether `folder` is `within` or a folder inside it. */
+/**
+ * Whether `folder` is `within` or a folder inside it. A name inside can start with two dots too, such
+ * as `..cache`.
+ */
 function inside(folder: string, within: string) {
   const path = relative(within, folder);
-  return path === '' || (!path.startsWith('..') && !path.startsWith('/'));
+  return path !== '..' && !path.startsWith(`..${sep}`) && !path.startsWith('/');
 }
 
 /** The repository `folder` is in: the nearest folder that holds a `.git`, from it up, or none. */
