@@ -110,10 +110,16 @@ The catalog check fails when the packages of one family in the catalog of `pnpm-
 ```
 vp run catalog:check
 ```
-### TypeScript Idiom Check
-The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint and Oxfmt on samples that break each idiom. To run it, run this command from the repository's root:
+### Live Checks
+The live checks run the real Oxlint and Oxfmt on samples, in temporary folders. CI runs no live check.
+
+* `idioms.live.ts` - shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. Its samples break each idiom.
+* `product-comparisons.live.ts` - shows that a disable comment allows only the comparison that it covers.
+* `test-exceptions.live.ts` - shows that the settings turn some rules off in tests and live checks, and only there.
+
+To run them, run this command from the repository's root:
 ```
-vp run live:check --project config
+vp run live:check
 ```
 
 ## License
