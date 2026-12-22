@@ -23,9 +23,13 @@ export interface OxlintDiagnostic {
   labels: { span: { line: number } }[];
 }
 
-/** A new folder in TMPDIR, named from `prefix`, that holds the files given, each at its path. */
+/**
+ * A new folder in TMPDIR, named from `prefix`, that holds the files given, each at its path. It has
+ * a `package.json` of its own, since `vp` stops in a folder with none in it or above it.
+ */
 export function folderOf(prefix: string, files: Record<string, string>): string {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  writeFileSync(join(folder, 'package.json'), '{}');
   for (const [name, code] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
     writeFileSync(join(folder, name), code);
@@ -84,7 +88,12 @@ export function linted(
   );
   writeFileSync(
     join(folder, 'tsconfig.json'),
-    JSON.stringify({ extends: join(PACKAGE, 'typescript', 'tsconfig.json'), include: files }),
+    JSON.stringify({
+      extends: join(PACKAGE, 'typescript', 'tsconfig.json'),
+      // Without Node's types, which the shared tsconfig names, the type-aware rules skip each file.
+      compilerOptions: { typeRoots: [join(PACKAGE, 'node_modules', '@types')] },
+      include: files,
+    }),
   );
   const output = run('vp', ['lint', '-c', LINT_CONFIG_FILE, '--format=json', ...files], folder);
   const { diagnostics }: { diagnostics: OxlintDiagnostic[] } = JSON.parse(jsonText(output));

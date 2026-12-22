@@ -61,14 +61,56 @@ describe('checkTasks', () => {
         'packages/config/**',
         'pnpm-lock.yaml',
         '!**/node_modules/**',
-        '!**/release/**',
-        '!**/Chart.lock',
         '!**/.DS_Store',
       ]),
     );
     expect(test?.cache.input.every((glob) => 'base' in glob && glob.base === 'workspace')).toBe(
       true,
     );
+  });
+
+  it('leaves out only the folders that its own tools write, where the options name no other', () => {
+    const { test } = checkTasks(workspace(), { test: 'vp test run' });
+    const patterns = test?.cache.input.map((glob) => ('pattern' in glob ? glob.pattern : ''));
+    expect(patterns?.filter((pattern) => pattern.startsWith('!'))).toEqual([
+      '!**/node_modules/**',
+      '!**/coverage/**',
+      '!**/dist/**',
+      '!**/.nuxt/**',
+      '!**/.output/**',
+      '!**/.data/**',
+      '!**/.venv/**',
+      '!**/.ruff_cache/**',
+      '!**/.pytest_cache/**',
+      '!**/__pycache__/**',
+      '!**/.coverage/**',
+      '!**/.DS_Store',
+      '!.scratch/**',
+    ]);
+  });
+
+  it("leaves out the package's own generated folders and files, and no dependency's", () => {
+    const tasks = checkTasks(
+      workspace(),
+      { build: 'nuxt build', test: 'vp test run' },
+      { generated: ['chart/charts', 'chart/Chart.lock'] },
+    );
+    for (const task of [tasks.build, tasks.test]) {
+      const patterns = task.cache.input.map((glob) => ('pattern' in glob ? glob.pattern : ''));
+      expect(patterns.filter((pattern) => /chart/i.test(pattern))).toEqual([
+        '!packages/app/chart/charts/**',
+        '!packages/app/chart/Chart.lock/**',
+      ]);
+    }
+  });
+
+  it("leaves out a root package's own generated folder, and no other package's of that name", () => {
+    const root = join(workspace(), '..', '..');
+    writeFileSync(join(root, 'package.json'), '{}');
+    const { test } = checkTasks(root, { test: 'vp test run' }, { generated: ['release'] });
+    const patterns = test.cache.input.map((glob) => ('pattern' in glob ? glob.pattern : ''));
+    expect(patterns).toContain('**');
+    expect(patterns.filter((pattern) => pattern.includes('release'))).toEqual(['!release/**']);
   });
 
   it('caches a build on the files it reads, never on generated ones', () => {

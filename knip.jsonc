@@ -1,11 +1,12 @@
 {
   // The node commands that check-tasks, docs:reference and CI's catalog check run, and the live
-  // checks, which no test runs.
+  // checks, which no test runs, with the config that runs them.
   "entry": [
     "check-tasks/*-main.ts",
     "catalog/*-main.ts",
     "lint/rules-page-main.ts",
     "live/*.live.ts",
+    "vitest.live.config.ts",
   ],
   "rules": {
     // Turns off the catalog check: the catalog is the repository root's.

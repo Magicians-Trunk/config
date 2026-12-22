@@ -136,6 +136,7 @@ export const lint = {
     'magicians/no-inline-reasons': 'error',
     // A number that carries meaning in source is a named constant (TypeScript standards).
     'magicians/no-magic-numbers': ['error', { ignore: PLAIN_NUMBERS }],
+    'magicians/no-missing-imports': 'error',
     'magicians/no-raised-timeouts': 'error',
     'magicians/no-self-container-queries': 'error',
     'magicians/shared-through-alias': 'error',
