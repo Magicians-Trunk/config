@@ -66,8 +66,11 @@ function names(pattern: string, name: string): boolean {
   return pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
 }
 
-/** The exact version that `pin` names, which npm also takes with `=` before it. */
-const exact = (pin: string): string => (pin.startsWith('=') ? pin.slice(1) : pin);
+/** What npm takes before an exact version: `=`, spaces and `v`, each of them or none. */
+const EXACT_PREFIX = /^=?\s*v?(?=\d)/;
+
+/** The version that `pin` names, without what npm takes before it. */
+const exact = (pin: string): string => pin.replace(EXACT_PREFIX, '');
 
 /** One line for each family whose packages in the catalog pin more than one version. */
 export function familyDifferences(catalog: Catalog): string[] {
