@@ -129,7 +129,7 @@ vp run build
 The build writes the JavaScript and the types of each export into `dist`. A copy that pnpm installs from Git builds `dist` when it installs.
 To make the reference in the package, run `vp run docs:reference`. It writes the reference from the TSDoc of each export into `docs/reference/api`. It also writes the rules page, from each rule's `meta` and from `lint` as Oxlint resolves it, into the reference's `documents` folder.
 ### Catalog Check
-The catalog check fails when the packages of one family in the catalog of `pnpm-workspace.yaml` pin more than one version, such as `vitest` and `@vitest/coverage-v8`. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. It checks the repository in the current folder, which needs a catalog and an installed Vite+. To run it, run this command from that repository's root:
+The catalog check fails when the packages of one family in the catalog of `pnpm-workspace.yaml` pin more than one version, such as `vitest` and `@vitest/coverage-v8`, or `memfs` and its `@jsonjoy.com/fs-*` packages. A version with `=` before it counts as that version. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. It checks the repository in the current folder, which needs a catalog and an installed Vite+. To run it, run this command from that repository's root:
 ```
 node PATH_TO_CONFIG/catalog/catalog-families-main.ts
 ```
