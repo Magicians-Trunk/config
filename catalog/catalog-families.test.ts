@@ -70,6 +70,28 @@ describe('familyDifferences', () => {
     ]);
   });
 
+  it('knows memfs and each of its inner packages as one family, and no other package of their scope', () => {
+    expect(
+      familyDifferences({
+        memfs: '4.80.1',
+        '@jsonjoy.com/fs-core': '4.80.1',
+        '@jsonjoy.com/fs-node': '4.80.0',
+        '@jsonjoy.com/fs-fsa-to-node': '4.80.1',
+        '@jsonjoy.com/fs-print': '4.79.0',
+        '@jsonjoy.com/util': '1.9.0',
+      }),
+    ).toEqual([
+      'The family memfs and @jsonjoy.com/fs-* pins more than one version: memfs 4.80.1, @jsonjoy.com/fs-core 4.80.1, @jsonjoy.com/fs-node 4.80.0, @jsonjoy.com/fs-fsa-to-node 4.80.1, @jsonjoy.com/fs-print 4.79.0.',
+    ]);
+  });
+
+  it('counts a version with = before it as that version', () => {
+    expect(familyDifferences({ memfs: '=4.80.1', '@jsonjoy.com/fs-core': '4.80.1' })).toEqual([]);
+    expect(familyDifferences({ memfs: '=4.80.1', '@jsonjoy.com/fs-core': '=4.80.0' })).toEqual([
+      'The family memfs and @jsonjoy.com/fs-* pins more than one version: memfs =4.80.1, @jsonjoy.com/fs-core =4.80.0.',
+    ]);
+  });
+
   it('reads a scope as its own packages only, not as a longer name that starts the same', () => {
     expect(familyDifferences({ '@orpc/server': '1.0.0', '@orpcx/server': '2.0.0' })).toEqual([]);
   });
@@ -91,6 +113,25 @@ describe('vitePlusDifferences', () => {
       vitePlusDifferences(
         { vite: 'npm:@voidzero-dev/vite-plus-core@8.4.2000', vitest: '5.1.2', oxlint: '1.96.0' },
         vitePlus,
+      ),
+    ).toEqual([]);
+  });
+
+  it('reads each way that npm takes to write one exact version as that version', () => {
+    for (const pin of ['= 4.80.1', '=v4.80.1', 'v4.80.1']) {
+      expect(familyDifferences({ memfs: pin, '@jsonjoy.com/fs-core': '4.80.1' })).toEqual([]);
+    }
+    expect(familyDifferences({ memfs: '^4.80.1', '@jsonjoy.com/fs-core': '4.80.1' })).toEqual([
+      'The family memfs and @jsonjoy.com/fs-* pins more than one version: memfs ^4.80.1, @jsonjoy.com/fs-core 4.80.1.',
+    ]);
+  });
+
+  it('counts a version with = before it as that version, in the catalog and in Vite+', () => {
+    const dependencies = { vitest: '=5.1.2', '@vitest/spy': '5.1.2' };
+    expect(
+      vitePlusDifferences(
+        { vitest: '5.1.2', '@vitest/spy': '=5.1.2' },
+        { version: '1.10.0', dependencies },
       ),
     ).toEqual([]);
   });

@@ -46,7 +46,8 @@ export function manifestOf(value: unknown): Manifest {
 
 /**
  * The families of packages that release together, at one version. Each is a list of names, in
- * which a name that ends in `/*` stands for each package of its scope. A Dependabot group can hold
+ * which a name that ends in `*` stands for each package whose name starts with what is before it. A
+ * Dependabot group can hold
  * more than one family, so the groups in `.github/dependabot.yml` do not name them.
  */
 const FAMILIES: readonly (readonly string[])[] = [
@@ -57,12 +58,19 @@ const FAMILIES: readonly (readonly string[])[] = [
   ['@unovis/*'],
   ['@modelcontextprotocol/*'],
   ['tailwindcss', '@tailwindcss/node'],
+  ['memfs', '@jsonjoy.com/fs-*'],
 ];
 
-/** Whether `name` is one that `pattern` names: the name itself, or a package of its `/*` scope. */
+/** Whether `name` is one that `pattern` names: the name itself, or one that starts as its `*` says. */
 function names(pattern: string, name: string): boolean {
-  return pattern.endsWith('/*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
+  return pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
 }
+
+/** What npm takes before an exact version: `=`, spaces and `v`, each of them or none. */
+const EXACT_PREFIX = /^=?\s*v?(?=\d)/;
+
+/** The version that `pin` names, without what npm takes before it. */
+const exact = (pin: string): string => pin.replace(EXACT_PREFIX, '');
 
 /** One line for each family whose packages in the catalog pin more than one version. */
 export function familyDifferences(catalog: Catalog): string[] {
@@ -70,7 +78,7 @@ export function familyDifferences(catalog: Catalog): string[] {
     const members = Object.entries(catalog).filter(([name]) =>
       family.some((pattern) => names(pattern, name)),
     );
-    if (new Set(members.map(([, version]) => version)).size < 2) {
+    if (new Set(members.map(([, version]) => exact(version))).size < 2) {
       return [];
     }
     const versions = members.map(([name, version]) => `${name} ${version}`).join(', ');
@@ -91,7 +99,7 @@ export function vitePlusDifferences(catalog: Catalog, vitePlus: Manifest): strin
   );
   return pins.flatMap(([name, version]) => {
     const catalogued = catalog[name];
-    return catalogued === undefined || catalogued === version
+    return catalogued === undefined || exact(catalogued) === exact(version)
       ? []
       : [
           `The catalog pins ${name} ${catalogued}, and vite-plus ${vitePlus.version} pins ${version}.`,
