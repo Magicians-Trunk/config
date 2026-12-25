@@ -1,6 +1,16 @@
 {
   "extends": "./typescript/tsconfig.json",
-  "include": ["format", "lint", "nuxt", "vitest", "check-tasks", "catalog", "release", "live", "*.ts"],
+  "include": [
+    "format",
+    "lint",
+    "nuxt",
+    "vitest",
+    "check-tasks",
+    "catalog",
+    "release",
+    "live",
+    "*.ts"
+  ],
   // The media-query folder takes the DOM's types, in its own tsconfig.
   "exclude": ["node_modules", "dist", "vitest/media-query"]
 }
