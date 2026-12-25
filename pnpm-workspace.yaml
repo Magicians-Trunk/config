@@ -2,6 +2,7 @@ overrides:
   '@hono/node-server@>=2.0.0 <2.1.6': 2.1.6
   body-parser@>=2.0.0 <2.4.0: 2.4.0
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  es-toolkit@>=1.26.0 <1.53.1: 1.53.1
   esbuild@>=0.27.3 <0.28.1: 0.28.2
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
   glob@<14.0.6: 14.0.6
@@ -10,12 +11,12 @@ overrides:
   '@intlify/core@>=11.1.10 <11.4.26': 11.4.26
   '@intlify/message-compiler@>=11.1.10 <11.4.26': 11.4.26
   '@intlify/shared@>=11.1.10 <11.4.26': 11.4.26
-  es-toolkit@>=1.26.0 <1.53.1: 1.53.1
   hono@<4.13.26: 4.13.26
   ip-address@<=10.7.3: 10.7.4
   minimatch@<11.0.10: ^11.0.10
   typedoc>minimatch: 10.2.6
   node-forge@<=1.4.3: 1.4.4
+  plist@<5.0.1: 5.0.1
   qs@>=6.7.0 <=6.16.0: 6.16.1
   semver@<5.7.3: 5.7.3
   semver@>=6.0.0 <6.3.2: 6.3.2
@@ -27,7 +28,7 @@ overrides:
   undici@>=8.0.0 <8.12.2: 8.12.2
   ws@>=8.0.0 <8.23.0: 8.23.0
   zod@<4.6.7: 4.6.7
-  vite@*: 'npm:@voidzero-dev/vite-plus-core@8.4.2000'
+  vite@*: 'npm:@voidzero-dev/vite-plus-core@8.4.4000'
   vitest@*: '5.1.2'
 allowBuilds:
   '@parcel/watcher': true
@@ -44,6 +45,7 @@ peerDependencyRules:
   allowedVersions:
     vitest: '*'
 minimumReleaseAgeExclude:
+  - '@magicians/*'
   - '@iconify-json/lucide@1.2.139'
   - '@modelcontextprotocol/client@2.3.0'
   - '@modelcontextprotocol/core@2.3.0'

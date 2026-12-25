@@ -45,7 +45,9 @@ describe('nuxt', () => {
       `export default { extends: ['./layer'] };`,
       `export default { runtimeConfig: { public: { fromLayer: 'yes' } } };`,
     );
-    expect(options.components).toMatchObject({ dirs: expect.arrayContaining(['~/components']) });
+    expect(options.components).toMatchObject({
+      dirs: expect.arrayContaining([expect.stringMatching(/^~\/components$/)]),
+    });
     // Unset, which Nuxt takes as on.
     expect(options.imports.autoImport).toBeUndefined();
   });
