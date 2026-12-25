@@ -1,14 +1,14 @@
 import { createVitestConfig } from './vitest/vitest.ts';
 
 /** The folders of this package's code, one for each kind. */
-const SLICES = '{format,lint,vitest,check-tasks,catalog,release}';
+const SLICES = '{format,lint,nuxt,vitest,check-tasks,catalog,release}';
 
 export default createVitestConfig({
   test: {
-    include: [`${SLICES}/**/*.test.ts`, 'nuxt/**/*.test.ts'],
+    include: [`${SLICES}/**/*.test.ts`],
     coverage: {
       // The live checks, in `live/`, are not tests, so no slice holds them.
-      include: [`${SLICES}/**/*.ts`, 'nuxt/**/*.ts'],
+      include: [`${SLICES}/**/*.ts`],
       exclude: [
         '**/*.test.ts',
         // The node commands that check-tasks runs, which end their process with its exit code.
