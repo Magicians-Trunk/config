@@ -6,12 +6,13 @@
     "outDir": "./dist",
     "rootDir": "."
   },
-  "include": ["format", "lint", "nuxt", "vitest", "check-tasks"],
+  "include": ["format", "lint", "vitest", "check-tasks"],
   // The media-query folder builds with the DOM's types, from its own tsconfig.build.json.
   "exclude": [
     "**/*.test.ts",
     "lint/rules/rule-tester.ts",
     "lint/rules-page-main.ts",
     "vitest/media-query"
-  ]
+  ],
+  "files": ["nuxt/nuxt.ts"]
 }
