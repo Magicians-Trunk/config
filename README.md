@@ -1,10 +1,8 @@
 # @magicians/config
 
 The shared opinionated configuration for Magicians Trunk projects. It holds the build, lint, format and test setup of TypeScript and Python projects. Its Oxlint plugin enforces The Trunk's standards and rules.
-
 **The entire point of this package is to make a lot of decisions without duplication**.
-
-So it has little use outside The Trunk's own scripts, libraries, integrations and software. For a complete list of Trunk standards, see: The Magicians Trunk Internal Standards.
+So it has little use outside The Trunk's own scripts, libraries, integrations and software.
 
 ## Install @magicians/config
 
@@ -99,9 +97,37 @@ Your project's `tsconfig.json` extends `@magicians/config/typescript/tsconfig.js
 
 A test that stubs `matchMedia` gives a whole MediaQueryList, from [`mediaQueryList`](https://magicianstrunk.org/config/reference/api/vitest/media-query/media-query/functions/mediaQueryList) in `@magicians/config/vitest/media-query`. Code that watches the query, such as Nuxt's color mode, then finds each method it calls.
 
+### Nuxt
+
+[`nuxt`](https://magicianstrunk.org/config/reference/api/nuxt/nuxt/variables/nuxt), from `@magicians/config/nuxt`, is the default Nuxt config. It turns auto-imports off, so the app's code imports each component, composable and function by name. It sets:
+
+* `components: false` - Nuxt auto-imports no component of the app.
+* `imports: { autoImport: false }` - Nuxt auto-imports no composable, util or API of Vue and Nuxt.
+
+An app spreads it into its `nuxt.config.ts`, and adds its own settings after it:
+
+```
+import { nuxt } from '@magicians/config/nuxt';
+import { defineNuxtConfig } from 'nuxt/config';
+
+export default defineNuxtConfig({ ...nuxt, extends: ['./layer'] });
+```
+
+An app that sets `imports` too spreads the default into it, as in `imports: { ...nuxt.imports, dirs: ['editor'] }`.
+
+Only an app takes it, never a layer. Nuxt merges `imports.autoImport` across an app and its layers, so a layer that sets it sets it for each app that extends the layer. Nuxt reads `components` for each layer on its own. So a layer's `components` folder stays auto-imported in the app, unless the layer sets `components: false` itself.
+
 ### Check Tasks
 
-[`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads.
+[`checkTasks`](https://magicianstrunk.org/config/reference/api/check-tasks/check-tasks/functions/checkTasks), from `@magicians/config/check-tasks`, makes the build, typecheck, test and lint tasks of a project. Vite Task caches each task on the files that it reads. The folders that this config's own tools write, such as `dist` and `coverage`, are never an input.
+
+A package names the other folders and files that its tools write in the `generated` option, each as its path in the package. An example is a package with a Helm chart in its `chart` folder:
+
+```
+checkTasks(import.meta.dirname, commands, { generated: ['chart/charts', 'chart/Chart.lock'] })
+```
+
+A folder or file of the same name elsewhere, such as in another package of the workspace, stays an input.
 
 ### Python
 
@@ -123,12 +149,13 @@ The release goes in `<folder>/<version>-<short sha>`. A checkout with changes th
 `vp lint` uses the Oxlint settings. Spread [`@magicians/config/lint`](https://magicianstrunk.org/config/reference/api/lint/lint/variables/lint) into `vite.config.ts`. The settings add the `magicians` plugin, [`@magicians/config/lint/plugin`](https://magicianstrunk.org/config/reference/api/lint/plugin), and turn on its rules and Oxlint's own. The [rules page](https://magicianstrunk.org/config/reference/api/documents/Lint-rules) gives each rule, with its setting, its options and its messages. Each rule's reference gives its full description, with examples.
 The rules fall into these buckets:
 
-* Boundaries - keep each SERVICE's code, and each Nuxt app's browser and server code, apart. They are [`no-cross-boundary-imports`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-cross-boundary-imports), [`no-app-server-imports`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-app-server-imports) and [`shared-through-alias`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#shared-through-alias) (see: File System and Folder Structure Standards).
-* Code shape - keep functions named and at module level, and numbers named. They are [`no-inline-block-callbacks`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-block-callbacks), [`no-block-arrow-consts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-block-arrow-consts) and [`no-magic-numbers`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-magic-numbers) (see: TypeScript Language Idioms).
-* Interface - keep each control's reason and name in its tooltip, and each container query on the box around it. They are [`titled-buttons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#titled-buttons), [`no-inline-reasons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-reasons) and [`no-self-container-queries`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-self-container-queries) (see: Frontend Standards).
-* Tests - keep each test within Vitest's default timeout. The rule is [`no-raised-timeouts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-raised-timeouts) (see: Testing Standards).
-* Writing - keep comments to what the code does, and keep text from defining the code by another product. They are [`no-attributions`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-attributions) and [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). `no-attributions` reports a comment or TSDoc block that credits a decision to a person or a day. The settings turn it on, and leave `no-product-comparisons` off. A project turns `no-product-comparisons` on in its `vite.config.ts`, and names the brands that it checks for (see: Natural Language Writing Standards).
-* Oxlint's own rules - catch code that is wrong or suspect, and hold the TypeScript idioms that Oxlint can check, such as braces, type imports and no barrel files. The settings turn on Oxlint's correctness and suspicious categories, and set some rules of their own. The rules page lists [each one](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#oxlints-rules) (see: TypeScript Language Idioms).
+* Boundaries - keep the code of each service apart from all other code, and each Nuxt app's browser code apart from its server code. A service is a subfolder of the workspace's `services` folder. Other code calls it over its API, and never imports its code. A package can also name the packages that it may not import, such as a library that may not import the app that uses it. It names them in its own `vite.config.ts`, in the setting of `no-cross-boundary-imports`, as in `['error', { packages: ['@acme/app'] }]`. The rules are [`no-cross-boundary-imports`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-cross-boundary-imports), [`no-app-server-imports`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-app-server-imports) and [`shared-through-alias`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#shared-through-alias).
+* Code shape - keep functions named and at module level, and numbers named. They are [`no-inline-block-callbacks`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-block-callbacks), [`no-block-arrow-consts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-block-arrow-consts) and [`no-magic-numbers`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-magic-numbers).
+* Imports - keep each file's imports explicit, so a reader can tell where each name comes from. The rule is [`no-missing-imports`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-missing-imports). It reports each component, composable and function that a `.vue` or `.ts` file uses and does not import, in the script and in the template. A project names its own globals and global components in the setting of the rule, as in `['error', ['__BUILD__', 'importScripts', 'RouterLink']]`. A name that a build sets, such as `__BUILD__`, goes there, and so does a name that only a worker has, such as `importScripts`. Oxlint gives a rule no `.vue` file without a `<script>` block, so the rule never checks such a component.
+* Interface - keep each control's reason and name in its tooltip, and each container query on the box around it. They are [`titled-buttons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#titled-buttons), [`no-inline-reasons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-reasons) and [`no-self-container-queries`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-self-container-queries). A project names its own tooltip components in the setting of `titled-buttons`, as in `['error', ['AppTooltip']]`. It names its own helpers that make a menu item unavailable in the setting of `no-inline-reasons`, as in `['error', ['itemUnavailable']]`.
+* Tests - keep each test within Vitest's default timeout. The rule is [`no-raised-timeouts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-raised-timeouts).
+* Writing - keep comments to what the code does, and keep text from defining the code by another product. They are [`no-attributions`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-attributions) and [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). `no-attributions` reports a comment or TSDoc block that credits a decision to a person or a day. The settings turn it on, and leave `no-product-comparisons` off. A project turns `no-product-comparisons` on in its `vite.config.ts`, and names the brands that it checks for.
+* Oxlint's own rules - catch code that is wrong or suspect, and hold the TypeScript idioms that Oxlint can check, such as braces, type imports and no barrel files. The settings turn on Oxlint's correctness and suspicious categories, and set some rules of their own. The rules page lists [each one](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#oxlints-rules).
 
 ## Develop @magicians/config
 
@@ -142,23 +169,30 @@ vp run build
 ```
 
 The build writes the JavaScript and the types of each export into `dist`. A copy that pnpm installs from Git builds `dist` when it installs.
-
 To make the reference in the package, run `vp run docs:reference`. It writes the reference from the TSDoc of each export into `docs/reference/api`. It also writes the rules page, from each rule's `meta` and from `lint` as Oxlint resolves it, into the reference's `documents` folder.
 
 ### Catalog Check
 
-The catalog check fails when the packages of one family in the catalog of `pnpm-workspace.yaml` pin more than one version, such as `vitest` and `@vitest/coverage-v8`. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. CI runs it. To run it, run this command from the repository's root:
+The catalog check fails when the packages of one family in the catalog of `pnpm-workspace.yaml` pin more than one version, such as `vitest` and `@vitest/coverage-v8`, or `memfs` and its `@jsonjoy.com/fs-*` packages. A version with `=` before it counts as that version. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. It checks the repository in the current folder, which needs a catalog and an installed Vite+. To run it, run this command from that repository's root:
 
 ```
-vp run catalog:check
+node PATH_TO_CONFIG/catalog/catalog-families-main.ts
 ```
 
-### TypeScript Idiom Check
+`PATH_TO_CONFIG` is the path to a checkout of this package, with its dependencies installed.
 
-The idioms live check shows that the config keeps each idiom of the TypeScript Language Idioms page that a rule holds. It runs Oxlint and Oxfmt on samples that break each idiom. To run it, run this command from the repository's root:
+### Live Checks
+
+The live checks run the real Oxlint and Oxfmt on samples, in temporary folders. CI runs no live check.
+
+* `idioms.live.ts` - shows that the config keeps each TypeScript idiom that a rule holds. Its samples break each idiom.
+* `product-comparisons.live.ts` - shows that a disable comment allows only the comparison that it covers.
+* `test-exceptions.live.ts` - shows that the settings turn some rules off in tests and live checks, and only there.
+
+To run them, run this command from the repository's root:
 
 ```
-vp run live:check --project config
+vp run live:check
 ```
 
 ## License
