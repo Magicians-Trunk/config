@@ -3,6 +3,8 @@ import { noAppServerImports } from './rules/no-app-server-imports.ts';
 import { noAttributions } from './rules/no-attributions.ts';
 import { noBlockArrowConsts } from './rules/no-block-arrow-consts.ts';
 import { noCrossBoundaryImports } from './rules/no-cross-boundary-imports.ts';
+import { noFileNamesAsText } from './rules/no-file-names-as-text.ts';
+import { noImportTypesFrom } from './rules/no-import-types-from.ts';
 import { noInlineBlockCallbacks } from './rules/no-inline-block-callbacks.ts';
 import { noInlineReasons } from './rules/no-inline-reasons.ts';
 import { noMagicNumbers } from './rules/no-magic-numbers.ts';
@@ -21,6 +23,8 @@ export default definePlugin({
     'no-attributions': noAttributions,
     'no-block-arrow-consts': noBlockArrowConsts,
     'no-cross-boundary-imports': noCrossBoundaryImports,
+    'no-file-names-as-text': noFileNamesAsText,
+    'no-import-types-from': noImportTypesFrom,
     'no-inline-block-callbacks': noInlineBlockCallbacks,
     'no-inline-reasons': noInlineReasons,
     'no-magic-numbers': noMagicNumbers,

@@ -1,6 +1,6 @@
 /**
- * No test runs git in the repository it runs from. A run of git there throws, and git does not
- * run. git still runs in a test's own temporary folders. So does a test's own stand-in for git,
+ * No test runs git in the repository it runs from, or code in a Node.js process of its own. Such a
+ * run throws, and the program does not run. git still runs in a test's own temporary folders. So does a test's own stand-in for git,
  * made in a temporary folder.
  */
 import { existsSync } from 'node:fs';
@@ -129,6 +129,16 @@ export function gitIn(repository: string | undefined, temporary = tmpdir()): Ref
   };
 }
 
+/** What a run of Node.js on code from its command line throws. */
+export const REFUSED_CODE = 'A test tried to run code in a Node.js process of its own.';
+
+/**
+ * Refuses Node.js on code from its command line, as scriv-tools runs it to look at the files outside a
+ * project. Such code would read the disk of the computer that the test runs on.
+ */
+const runsCode: Refusal = (program, list) =>
+  program === process.execPath && list.includes('--eval') ? REFUSED_CODE : undefined;
+
 /** The folder a run's options give it, or `startedIn` without one. */
 function runsIn(options: unknown, startedIn: string): string {
   const cwd: unknown = options instanceof Object ? Reflect.get(options, 'cwd') : undefined;
@@ -169,7 +179,7 @@ function guarded(run: Run, refusals: readonly Refusal[], startedIn: string): Run
 
 /**
  * `real`'s runs. Each one throws in place of a run of git in the repository `startedIn` is in, or
- * of a program that any of `refusals` refuses. A run given no folder runs in `startedIn`.
+ * of Node.js on code from its command line, or of a program that any of `refusals` refuses. A run given no folder runs in `startedIn`.
  * `execFile` keeps its promised form, so `promisify(execFile)` still gives what the program wrote.
  */
 export function guardedChildProcess<Module extends Runs>(
@@ -177,7 +187,7 @@ export function guardedChildProcess<Module extends Runs>(
   refusals: readonly Refusal[] = [],
   startedIn = process.cwd(),
 ): Module {
-  const all = [gitIn(repositoryOf(startedIn)), ...refusals];
+  const all = [gitIn(repositoryOf(startedIn)), runsCode, ...refusals];
   return {
     ...real,
     execFile: guarded(real.execFile, all, startedIn),

@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { gitIn, guardedChildProcess, refusedGit, repositoryOf } from './repository-git.ts';
+import {
+  gitIn,
+  guardedChildProcess,
+  REFUSED_CODE,
+  refusedGit,
+  repositoryOf,
+} from './repository-git.ts';
 import type { Refusal } from './repository-git.ts';
 
 const repo = '/work/trunk';
@@ -169,6 +175,14 @@ describe('guardedChildProcess()', () => {
     const promised = Reflect.get(guarded.execFile, promisify.custom);
     expect(Reflect.get(promised, promisify.custom)).toBe(promised);
     expect(() => promisify(guarded.execFile)('git', ['status'])).toThrow(refusedGit(startedIn));
+  });
+
+  it('refuses code in a Node.js process of its own, and lets Node.js run a file', async () => {
+    const guarded = guardedChildProcess(await fakeChildProcess(), [], startedIn);
+    const code = ['--input-type=commonjs', '--eval', '1'];
+    expect(() => guarded.execFile(process.execPath, code)).toThrow(REFUSED_CODE);
+    expect(() => guarded.spawn(process.execPath, code)).toThrow(REFUSED_CODE);
+    expect(() => guarded.execFileSync(process.execPath, ['cli.js'])).not.toThrow();
   });
 
   it("throws what any of a package's own refusals says, after the repository's", async () => {

@@ -28,7 +28,8 @@ export const testGlobalSetup = [
 ];
 
 /**
- * The setup that `createVitestConfig` gives each test file: no git in the repository.
+ * The setup that `createVitestConfig` gives each test file: no git in the repository, and
+ * no code in a Node.js process of its own.
  * `nuxtTestProject` does not add it to a Nuxt test project.
  */
 export const testSetup = [noRepositoryGit];

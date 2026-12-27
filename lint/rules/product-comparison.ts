@@ -1,9 +1,11 @@
+import { patternText } from './pattern-text.ts';
+
 /** A brand name as a pattern: its special characters escaped, and any run of spaces in it as one. */
 function brandPattern(brand: string): string {
   return brand
     .trim()
     .split(/\s+/)
-    .map((word) => word.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
+    .map(patternText)
     .join(String.raw`\s+`);
 }
 
