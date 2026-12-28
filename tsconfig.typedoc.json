@@ -3,5 +3,10 @@
   // The reference reads every export, the media-query stub's too, so it takes the DOM's types. The
   // typecheck checks each folder with its own types, so TypeDoc checks none (see: typedoc.json).
   "compilerOptions": { "lib": ["ES2024", "DOM"], "noEmit": true },
-  "exclude": ["**/*.test.ts", "lint/rules/rule-tester.ts", "lint/rules-page-main.ts"]
+  "exclude": [
+    "**/*.test.ts",
+    "lint/rules/rule-tester.ts",
+    "lint/rules-page-main.ts",
+    "writing/writing-check-main.ts"
+  ]
 }

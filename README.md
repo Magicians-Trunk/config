@@ -145,6 +145,36 @@ A folder or file of the same name elsewhere, such as in another package of the w
 
 The release goes in `<folder>/<version>-<short sha>`. A checkout with changes that are not committed gives `-dirty` after the sha. The release holds the npm tarball of the package, with the `LICENSE` and `NOTICE` files from the root of the repository. If the tarball doesn't hold them, the release stops. In its `bin` folder, `<tool>.mjs` is the command line. Beside it, `<tool>.release.json` gives the version and the commit, which the command line's `--version` prints (see: @magicians/command-line, Print the version of a release). A release never writes over another, and a release that fails removes the folder that it made.
 
+### Check the writing about the code
+
+[`runWritingCheck`](https://magicianstrunk.org/config/reference/api/writing/writing/functions/runWritingCheck), from `@magicians/config/writing`, checks the text written about the code, such as a commit message or the text of a pull request. textlint reads the text as Markdown, and the check leaves out code.
+
+1. Write a script that sets `process.exitCode` to what `runWritingCheck` returns for the script's arguments.
+2. Name the script `writing:check` in the project's `package.json`.
+3. To check a text, give it on stdin: `vp run writing:check < message.md`
+4. To check the commit messages since a base, name the base: `vp run writing:check --changes origin/main`
+
+The script, with one rule of the project's own on top of the check's rules:
+
+```
+import { runWritingCheck } from '@magicians/config/writing';
+
+process.exitCode = await runWritingCheck(process.argv.slice(2), {
+  'product-name': [{ pattern: '/\\bGithub\\b/', message: 'Write GitHub.' }],
+});
+```
+
+The check finds:
+
+* `sentence-length` - a sentence of more than 25 words.
+* `banned-phrase` - a phrase that announces, guesses or fills, such as "worth flagging", "should work" or "basically".
+* `semicolon` - a semicolon.
+* `emoji` - an emoji.
+* `bare-issue-number` - an issue number that is not in brackets. A number after a word that GitHub reads, such as `Fixes #12`, passes.
+* `bare-label` - a label of one capital letter and a number, such as P2, that is not in brackets. The names H1 to H6 and S3 pass.
+
+Each finding is one line, with its place, its message and its rule id. The exit code is 0 with no finding, 1 with a finding, and 2 when the check has no text to read. The phrases and the patterns are data, in `writing/rules.json`.
+
 ## Lint rules
 
 `vp lint` uses the Oxlint settings. Spread [`@magicians/config/lint`](https://magicianstrunk.org/config/reference/api/lint/lint/variables/lint) into `vite.config.ts`. The settings add the `magicians` plugin, [`@magicians/config/lint/plugin`](https://magicianstrunk.org/config/reference/api/lint/plugin), and turn on its rules and Oxlint's own. The [rules page](https://magicianstrunk.org/config/reference/api/documents/Lint-rules) gives each rule, with its setting, its options and its messages. Each rule's reference gives its full description, with examples.
