@@ -8,6 +8,7 @@
     "check-tasks",
     "catalog",
     "release",
+    "writing",
     "live",
     "*.ts"
   ],
