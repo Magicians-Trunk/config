@@ -45,7 +45,7 @@ importers:
     dependencies:
       globals:
         specifier: ^17.0.0
-        version: 17.15.1
+        version: 17.0.0
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -3090,8 +3090,8 @@ packages:
     resolution: {integrity: sha512-wHTUcDUoZ1H5/0iVqEudYW4/kAlN5cZ3j/bXn0Dpbizl9iaUVeWSHqiOjsgk6OW2bkLclbBjzewBz6weQ1zA2Q==}
     engines: {node: '>=18'}
 
-  globals@17.15.1:
-    resolution: {integrity: sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==}
+  globals@17.0.0:
+    resolution: {integrity: sha512-gv5BeD2EssA793rlFWVPMMCqefTlpusw6/2TbAVMy0FzcG8wKJn4O+NqJ4+XWmmwrayJgw5TzrmWjFgmz1XPqw==}
     engines: {node: '>=18'}
 
   globby@16.2.4:
@@ -7960,7 +7960,7 @@ snapshots:
       ini: 4.1.1
     optional: true
 
-  globals@17.15.1: {}
+  globals@17.0.0: {}
 
   globby@16.2.4:
     dependencies:
