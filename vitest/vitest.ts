@@ -54,9 +54,13 @@ const lazyComponents = fileURLToPath(
  * holds each navigation, `mountSuspended`'s on its route too, on a frame and a real timer, which no
  * test moves. Built apps keep it. `defineVitestProject` loads Nuxt with these, so they go in its
  * input.
+ *
+ * `isolate: false` runs the test files of one Vitest worker after each other, with the same modules
+ * and the same window. So the app loads once for each worker, not once for each test file.
  */
 const NUXT_UNDER_TEST = {
   test: {
+    isolate: false,
     environment: 'nuxt',
     environmentOptions: { nuxt: { overrides: { experimental: { navigationRepaint: false } } } },
   },
@@ -75,10 +79,11 @@ const madeForNuxt = new WeakSet<UserWorkspaceConfig>();
 
 /**
  * A Nuxt test project, as `defineVitestProject` makes it from `project`, with its Nuxt app changed as
- * `NUXT_UNDER_TEST` says. Node loads the packages of `LOADED_BY_NODE`. The run's own TMPDIR
- * (`testGlobalSetup`) is its first global setup, and `unmountedWrappers`, `unhandledVueErrors` and
- * `lazyComponents` its first setup files. Every Nuxt test project is made with it, and `createVitestConfig` refuses one
- * that is not.
+ * `NUXT_UNDER_TEST` says. It has `isolate: false`, whatever `project` sets. So what a test file
+ * leaves behind, such as a stub, reaches the next file of its worker. Node loads the packages of
+ * `LOADED_BY_NODE`. The run's own TMPDIR (`testGlobalSetup`) is its first global setup, and
+ * `unmountedWrappers`, `unhandledVueErrors` and `lazyComponents` its first setup files. Every Nuxt
+ * test project is made with it, and `createVitestConfig` refuses one that is not.
  */
 export async function nuxtTestProject(
   project: TestProjectInlineConfiguration,

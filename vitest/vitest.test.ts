@@ -170,6 +170,14 @@ describe('nuxtTestProject', () => {
     expect(made.test?.server?.deps?.inline).toEqual([nuxtModules, '@nuxt/ui']);
   });
 
+  it('loads the app once for each worker, whatever the project sets', async () => {
+    const none = await nuxtTestProject({ test: { name: 'window' } });
+    const isolated = await nuxtTestProject({ test: { name: 'window', isolate: true } });
+
+    expect(none.test?.isolate).toBe(false);
+    expect(isolated.test?.isolate).toBe(false);
+  });
+
   it('frees the wrappers a test unmounts, by a setup file before its own', async () => {
     const one = await nuxtTestProject({ test: { setupFiles: 'test/setup.ts' } });
     const many = await nuxtTestProject({
