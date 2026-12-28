@@ -112,11 +112,11 @@ describe('runWritingCheck on stdin', () => {
   });
 
   it('finds an issue number with no brackets, and passes one after a word GitHub reads', async () => {
-    expect(await found('See #12 and issue #13.')).toEqual([
+    expect(await found('See #0 and issue number #0.')).toEqual([
       'bare-issue-number',
       'bare-issue-number',
     ]);
-    expect(await found('The rename fix (#12, #13) landed.\n\nFixes #12\n\nMerge #13')).toEqual([]);
+    expect(await found('The rename fix (#0, #0) landed.\n\nFixes #0\n\nMerge #0')).toEqual([]);
   });
 
   it('finds a label with no brackets, and passes a heading level', async () => {
