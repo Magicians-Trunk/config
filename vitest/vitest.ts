@@ -70,12 +70,37 @@ const NUXT_UNDER_TEST = {
  */
 const LOADED_BY_NODE = ['reka-ui'];
 
+/** A test file, by its id in Vite, which can end in a query. */
+const TEST_FILE = /\.test\.[cm]?[jt]sx?(?:\?|$)/;
+
+/** The comment that runs a test file in an environment with no Nuxt app. */
+const NO_NUXT_APP = /@vitest-environment\s+(?!nuxt\b)/;
+
+/**
+ * The plugin that loads the Nuxt app at the end of each test file of a Nuxt test project.
+ * `@nuxt/test-utils` starts the app in a `beforeAll` hook, which else loads it too: Vite compiles
+ * each module of the app while the hook's time limit runs, and a busy machine takes longer than the
+ * limit. An import has no limit. The app loads after the file's mocks and its own code, as in the
+ * hook. The code goes on the last line, so each line of the file keeps its number.
+ */
+export const appLoadedFirst = {
+  name: 'magicians:app-loaded-first',
+  enforce: 'pre',
+  /** Vite's transform hook. It gives a test file's code with the load after it, and null for any other file. */
+  transform(code: string, id: string) {
+    return TEST_FILE.test(id) && !NO_NUXT_APP.test(code)
+      ? { code: `${code}\nawait import('#app/nuxt-vitest-app-entry');\n`, map: null }
+      : null;
+  },
+} satisfies Plugin;
+
 /** The Nuxt test projects that `nuxtTestProject` made. */
 const madeForNuxt = new WeakSet<UserWorkspaceConfig>();
 
 /**
  * A Nuxt test project, as `defineVitestProject` makes it from `project`, with its Nuxt app changed as
- * `NUXT_UNDER_TEST` says. Node loads the packages of `LOADED_BY_NODE`. The run's own TMPDIR
+ * `NUXT_UNDER_TEST` says. `appLoadedFirst` loads the app as each test file loads. Node loads the
+ * packages of `LOADED_BY_NODE`. The run's own TMPDIR
  * (`testGlobalSetup`) is its first global setup, and `unmountedWrappers`, `unhandledVueErrors` and
  * `lazyComponents` its first setup files. Every Nuxt test project is made with it, and `createVitestConfig` refuses one
  * that is not.
@@ -91,6 +116,7 @@ export async function nuxtTestProject(
     throw new Error('defineVitestProject made a Nuxt test project with no packages to inline.');
   }
   deps.inline = deps.inline.filter((entry) => !LOADED_BY_NODE.some((name) => entry === name));
+  made.plugins = [...(made.plugins ?? []), appLoadedFirst];
   made.test.globalSetup = [...testGlobalSetup, ...[made.test.globalSetup ?? []].flat()];
   made.test.setupFiles = [
     unmountedWrappers,

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { TestProjectInlineConfiguration } from 'vite-plus/test/config';
 import {
   SUSPENSE_NOTICE,
+  appLoadedFirst,
   createVitestConfig,
   dropSuspenseNotice,
   nuxtTestProject,
@@ -204,6 +205,16 @@ describe('nuxtTestProject', () => {
     ]);
   });
 
+  it('loads the app as each test file loads, after the plugins of the project', async () => {
+    const plugin = { name: 'mine' };
+
+    expect((await nuxtTestProject({ test: {} })).plugins).toEqual([appLoadedFirst]);
+    expect((await nuxtTestProject({ plugins: [plugin], test: {} })).plugins).toEqual([
+      plugin,
+      appLoadedFirst,
+    ]);
+  });
+
   it('refuses a project that defineVitestProject gives back with no transpile list', async () => {
     const { defineVitestProject } = await import('@nuxt/test-utils/config');
     vi.mocked(defineVitestProject).mockResolvedValueOnce({ test: { name: 'bare' } });
@@ -211,6 +222,30 @@ describe('nuxtTestProject', () => {
     await expect(nuxtTestProject({ test: { name: 'bare' } })).rejects.toThrow(
       'defineVitestProject made a Nuxt test project with no packages to inline.',
     );
+  });
+});
+
+/** What the plugin that loads the app makes of a file's code. */
+const transform = (code: string, id: string) => appLoadedFirst.transform(code, id);
+
+describe('appLoadedFirst', () => {
+  const test = "import { it } from 'vitest';";
+
+  it('loads the app after the code of a test file, on a line of its own', () => {
+    const loaded = {
+      code: `${test}\nawait import('#app/nuxt-vitest-app-entry');\n`,
+      map: null,
+    };
+    expect(transform(test, '/app/a.test.ts')).toEqual(loaded);
+    expect(transform(test, '/app/a.test.ts?v=1')).toEqual(loaded);
+  });
+
+  it('leaves a file that is no test, and a test that runs with no Nuxt app', () => {
+    const inNode = `/** @vitest-environment node */\n${test}`;
+    const inNuxt = `/** @vitest-environment nuxt */\n${test}`;
+    expect(transform(test, '/app/a.ts')).toBeNull();
+    expect(transform(inNode, '/app/a.test.ts')).toBeNull();
+    expect(transform(inNuxt, '/app/a.test.ts')).not.toBeNull();
   });
 });
 
