@@ -170,7 +170,7 @@ The check finds:
 * `banned-phrase` - a phrase that announces, guesses or fills, such as "worth flagging", "should work" or "basically".
 * `semicolon` - a semicolon.
 * `emoji` - an emoji.
-* `bare-issue-number` - an issue number that is not in brackets. A number after a word that GitHub reads, such as `Fixes #12`, passes.
+* `bare-issue-number` - an issue number that is not in brackets. A number after a word that GitHub reads, such as `Fixes #N`, passes.
 * `bare-label` - a label of one capital letter and a number, such as P2, that is not in brackets. The names H1 to H6 and S3 pass.
 
 Each finding is one line, with its place, its message and its rule id. The exit code is 0 with no finding, 1 with a finding, and 2 when the check has no text to read. The phrases and the patterns are data, in `writing/rules.json`.
