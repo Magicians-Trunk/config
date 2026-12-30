@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vite-plus/test';
 import { checkNow } from './check-now.ts';
-import { commands, endProcess, run, running } from './fake-processes.ts';
+import { commands, endProcess, onSystem, run, running } from './fake-processes.ts';
 
 vi.mock('node:child_process', async () => ({
   execFile: (await import('./fake-processes.ts')).execFile,
@@ -16,6 +16,7 @@ const listeners = { int: process.listenerCount('SIGINT'), term: process.listener
 
 // The file that holds the name of the check is in TMPDIR, which the run's other test files share.
 vi.stubEnv('TMPDIR', mkdtempSync(join(tmpdir(), 'end-started-')));
+onSystem('linux');
 vi.spyOn(process, 'kill').mockImplementation(endProcess);
 vi.spyOn(process.stderr, 'write').mockImplementation((text) => {
   said.push(String(text));

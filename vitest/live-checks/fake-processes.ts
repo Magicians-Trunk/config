@@ -22,6 +22,11 @@ export interface FakeProcess {
   isProtected?: boolean;
 }
 
+/** Gives the code this system in the place of the computer's own, until `vi.restoreAllMocks()`. */
+export function onSystem(system: NodeJS.Platform): void {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(system);
+}
+
 /** The processes that run. */
 export const running: FakeProcess[] = [];
 

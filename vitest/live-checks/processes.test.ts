@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { commands, endProcess, execFile, run, running, tools } from './fake-processes.ts';
+import { commands, endProcess, execFile, onSystem, run, running, tools } from './fake-processes.ts';
 import {
   endStarted,
   idsOf,
@@ -13,11 +13,11 @@ vi.mock('node:child_process', async () => ({
   execFile: (await import('./fake-processes.ts')).execFile,
 }));
 
-const SYSTEM = process.platform;
 const kill = vi.fn<(pid: number) => true>();
 const OWN = `${RUN_MARK}=run-1 PATH=/bin`;
 
 beforeEach(() => {
+  onSystem('linux');
   kill.mockReset().mockImplementation(endProcess);
   vi.spyOn(process, 'kill').mockImplementation(kill);
   vi.stubEnv(RUN_MARK, 'run-1');
@@ -26,7 +26,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  Object.defineProperty(process, 'platform', { value: SYSTEM });
   run();
 });
 
@@ -63,7 +62,7 @@ describe('runningProcesses', () => {
 
   it('gives none on Windows, which has no ps', async () => {
     run({ pid: 10, parent: 1, command: 'git' });
-    Object.defineProperty(process, 'platform', { value: 'win32' });
+    onSystem('win32');
     expect(await runningProcesses()).toEqual([]);
   });
 });

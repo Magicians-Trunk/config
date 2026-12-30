@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { TestProject } from 'vite-plus/test/node';
 import { nameCheck } from './check-now.ts';
-import { commands, endProcess, execFile, run, running, tools } from './fake-processes.ts';
+import { commands, endProcess, execFile, onSystem, run, running, tools } from './fake-processes.ts';
 import { RUN_MARK } from './processes.ts';
 import watchRun, { CLEAN_UP_MS, LOOK_EVERY_MS, MEMORY_LIMIT } from './watch-run.ts';
 
@@ -44,6 +44,7 @@ let vitests: NodeJS.SignalsListener;
 const before = { int: process.listeners('SIGINT'), exitCode: process.exitCode };
 
 beforeEach(() => {
+  onSystem('darwin');
   // The file that holds the name of the check is in TMPDIR, which the run's other test files share.
   vi.stubEnv('TMPDIR', mkdtempSync(join(tmpdir(), 'watch-run-')));
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -75,24 +76,33 @@ const startWorker = (kilobytes: number) =>
   );
 
 describe('the memory limit', () => {
-  it('lets a run go on at the limit, and stops it over the limit, with the name of the check', async () => {
-    const { error, cancelCurrentRun, project } = fakeProject();
-    const done = await watchRun(project);
-    nameCheck('notes.live.ts > saves a note');
-    startWorker(LIMIT - 2);
-    await look();
-    expect(error).not.toHaveBeenCalled();
-    running.at(-1)!.kilobytes! += 1;
-    await look();
-    expect(error).toHaveBeenCalledExactlyOnceWith(
-      'notes.live.ts > saves a note went over the memory limit: 8.0 GB of 8.0 GB. The run stops.',
-    );
-    expect(cancelCurrentRun).toHaveBeenCalledOnce();
-    expect(process.exitCode).toBe(1);
-    // The worker stays, to clean up.
-    expect(commands()).toEqual(['node', 'ran before', 'worker']);
-    await done!();
-  });
+  it.each([
+    ['darwin', 1],
+    ['linux', 0],
+  ] as const)(
+    'stops a run over the limit, with the name of the check, and not at it, on %s',
+    async (system, footprints) => {
+      onSystem(system);
+      const footprint = vi.spyOn(tools, 'footprint');
+      const { error, cancelCurrentRun, project } = fakeProject();
+      const done = await watchRun(project);
+      nameCheck('notes.live.ts > saves a note');
+      startWorker(LIMIT - 2);
+      await look();
+      expect(footprint).toHaveBeenCalledTimes(footprints);
+      expect(error).not.toHaveBeenCalled();
+      running.at(-1)!.kilobytes! += 1;
+      await look();
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        'notes.live.ts > saves a note went over the memory limit: 8.0 GB of 8.0 GB. The run stops.',
+      );
+      expect(cancelCurrentRun).toHaveBeenCalledOnce();
+      expect(process.exitCode).toBe(1);
+      // The worker stays, to clean up.
+      expect(commands()).toEqual(['node', 'ran before', 'worker']);
+      await done!();
+    },
+  );
 
   it('spares what the cleanup starts, unless the run goes over the limit again', async () => {
     const { error, cancelCurrentRun, project } = fakeProject();

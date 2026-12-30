@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { run, tools } from './fake-processes.ts';
+import { onSystem, run, tools } from './fake-processes.ts';
 import { memoryOf } from './memory.ts';
 import { runningProcesses } from './processes.ts';
 
 vi.mock('node:child_process', async () => ({
   execFile: (await import('./fake-processes.ts')).execFile,
 }));
-
-const SYSTEM = process.platform;
-const onSystem = (value: string) => Object.defineProperty(process, 'platform', { value });
 
 beforeEach(() => {
   onSystem('darwin');
@@ -17,7 +14,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  onSystem(SYSTEM);
 });
 
 describe('memoryOf', () => {
