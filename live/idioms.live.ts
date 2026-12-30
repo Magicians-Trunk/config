@@ -5,9 +5,9 @@
  * allows, must get no finding. The rules of the `magicians` plugin have tests of their own, but
  * Oxlint's rules run only in Oxlint, so only this check shows that the config turns each one on.
  */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { fmt } from '../format/fmt.ts';
 import { folderOf, linted, run } from './live-tools.ts';
 
@@ -342,27 +342,11 @@ function rulesOf(findings: Finding[], files: object): string[] {
   return [...new Set(rules)].toSorted();
 }
 
-/** The folders that the check makes in TMPDIR, which it removes when it ends. */
-const made: string[] = [];
-
-/** A new folder in TMPDIR that holds the files given, which the check removes when it ends. */
-function samplesFolder(files: Record<string, string>): string {
-  const folder = folderOf('idioms-live-', files);
-  made.push(folder);
-  return folder;
-}
-
-afterAll(() => {
-  for (const folder of made) {
-    rmSync(folder, { recursive: true });
-  }
-});
-
 describe('lint keeps the TypeScript idioms', () => {
   const files = filesOf(LINT_SAMPLES, LINT_KEPT);
   let findings: Finding[];
   beforeAll(() => {
-    findings = linted(samplesFolder(files), Object.keys(files)).map((each) => ({
+    findings = linted(folderOf('idioms-live-', files), Object.keys(files)).map((each) => ({
       file: each.filename,
       rule: each.code,
     }));
@@ -381,7 +365,7 @@ describe('format keeps the TypeScript idioms', () => {
   const files = { ...KEPT, [FMT_SAMPLE.file]: FMT_SAMPLE.code };
   let written: Record<string, string>;
   beforeAll(() => {
-    written = formatted(samplesFolder(files), Object.keys(files));
+    written = formatted(folderOf('idioms-live-', files), Object.keys(files));
   });
 
   it(`"${FMT_SAMPLE.idiom}"`, () => {

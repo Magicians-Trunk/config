@@ -2,8 +2,7 @@
  * `magicians/no-missing-imports` on components in TypeScript, with the real Oxlint. The rule's tests
  * read a component's script as JavaScript, so they can't hold a type.
  */
-import { rmSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { folderOf, linted } from './live-tools.ts';
 import type { OxlintDiagnostic } from './live-tools.ts';
 
@@ -28,18 +27,12 @@ const SAMPLES = {
 };
 
 describe('no-missing-imports on typed components', () => {
-  let folder: string | undefined;
   let findings: OxlintDiagnostic[];
   beforeAll(() => {
-    folder = folderOf('missing-imports-live-', SAMPLES);
+    const folder = folderOf('missing-imports-live-', SAMPLES);
     findings = linted(folder, Object.keys(SAMPLES)).filter(
       ({ code }) => code === 'magicians(no-missing-imports)',
     );
-  });
-  afterAll(() => {
-    if (folder !== undefined) {
-      rmSync(folder, { recursive: true });
-    }
   });
 
   it('reports the function and the component that a component does not import', () => {

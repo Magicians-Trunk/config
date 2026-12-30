@@ -10,6 +10,8 @@
     "lint/rules/product-comparison.ts",
     "nuxt/nuxt.ts",
     "vitest/vitest.ts",
+    "vitest/live-checks/live-checks.ts",
+    "vitest/live-checks/live-check.ts",
     "vitest/repository-git/repository-git.ts",
     "vitest/media-query/media-query.ts",
     "check-tasks/check-tasks.ts",

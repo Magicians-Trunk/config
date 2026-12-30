@@ -1,6 +1,6 @@
 {
   "name": "@magicians/config",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Magicians-Trunk/config.git"
@@ -39,6 +39,14 @@
     "./vitest": {
       "types": "./dist/vitest/vitest.d.ts",
       "default": "./dist/vitest/vitest.js"
+    },
+    "./vitest/live-check": {
+      "types": "./dist/vitest/live-checks/live-check.d.ts",
+      "default": "./dist/vitest/live-checks/live-check.js"
+    },
+    "./vitest/live-checks": {
+      "types": "./dist/vitest/live-checks/live-checks.d.ts",
+      "default": "./dist/vitest/live-checks/live-checks.js"
     },
     "./vitest/repository-git": {
       "types": "./dist/vitest/repository-git/repository-git.d.ts",
@@ -101,6 +109,14 @@
       "./vitest": {
         "types": "./dist/vitest/vitest.d.ts",
         "default": "./dist/vitest/vitest.js"
+      },
+      "./vitest/live-check": {
+        "types": "./dist/vitest/live-checks/live-check.d.ts",
+        "default": "./dist/vitest/live-checks/live-check.js"
+      },
+      "./vitest/live-checks": {
+        "types": "./dist/vitest/live-checks/live-checks.d.ts",
+        "default": "./dist/vitest/live-checks/live-checks.js"
       },
       "./vitest/repository-git": {
         "types": "./dist/vitest/repository-git/repository-git.d.ts",
