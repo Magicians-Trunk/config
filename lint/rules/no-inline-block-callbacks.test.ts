@@ -278,6 +278,11 @@ testRule('no-inline-block-callbacks', {
     },
     {
       filename,
+      code: 'export function f(k: Box, list) { list.forEach((each: typeof k.size) => { console.warn(each); }); }',
+      errors: named,
+    },
+    {
+      filename,
       code: 'export function f<Box>(list) { list.forEach((each: Box.Item) => { console.warn(each); }); }',
       errors: named,
     },

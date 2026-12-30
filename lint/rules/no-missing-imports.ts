@@ -1,7 +1,9 @@
+import { basename, dirname, relative } from 'node:path';
 import globals from 'globals';
 import { defineRule } from 'vite-plus/lint/plugins';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 import { addedTo } from './added-to.ts';
+import { bareComponentsIn, NUXT_CONFIG } from './bare-components.ts';
 import { undeclaredNames } from './undeclared-names.ts';
 import { givenBy, PROP } from './vue-given.ts';
 import type { Given } from './vue-given.ts';
@@ -80,17 +82,32 @@ function checkComponent(context: Context, added: readonly string[]): void {
   const declared = Object.keys(bindings).filter((name) => String(bindings[name]) !== PROP);
   checkScript(context, new Set([...GLOBAL_NAMES, ...added, ...COMPILER_MACROS, ...declared]));
   // A component may have the name of a global, such as `Image`, so only the option excuses a tag.
-  const components = new Set<string>(added.map(componentName));
+  const components = new Set<string>([...added, given.ownName ?? ''].map(componentName));
   const names = new Set([...GLOBAL_NAMES, ...added]);
   const otherNames = given.otherNames || hasUnknownProps(context);
   for (const used of unresolvedInTemplate(descriptorOf(context.filename), bindings)) {
-    const { name, line } = used;
+    const { name, line, self } = used;
     const excused = used.component
       ? given.otherComponents || components.has(name)
       : otherNames || names.has(name);
     if (!excused) {
       const data = { name, line: String(line) };
-      context.report({ node, messageId: 'missingInTemplate', data });
+      context.report({ node, messageId: self ? 'ownName' : 'missingInTemplate', data });
+    }
+  }
+}
+
+/** Checks the template of each component of a Nuxt app that has no script, from the app's config. */
+function checkBareComponents(context: Context, added: readonly string[]): void {
+  const app = dirname(context.filename);
+  const known = new Set([...GLOBAL_NAMES, ...added]);
+  const components = new Set<string>(added.map(componentName));
+  for (const path of bareComponentsIn(app)) {
+    for (const { name, line, component } of unresolvedInTemplate(descriptorOf(path), {})) {
+      if (!(component ? components : known).has(name)) {
+        const data = { file: relative(app, path), name, line: String(line) };
+        context.report({ node: context.sourceCode.ast, messageId: 'missingInBare', data });
+      }
     }
   }
 }
@@ -110,8 +127,16 @@ function checkComponent(context: Context, added: readonly string[]): void {
  * template its names. Where `defineProps` takes props that the file does not name, such as a spread,
  * a name in the template may be a prop, so the rule checks only the template's components. The options
  * of a plain script beside the block may give the template names or components too, and the rule then
- * leaves out that kind. Oxlint never lints a component with no `<script>` block, so the rule never
- * checks it.
+ * leaves out that kind.
+ *
+ * Vue takes a tag with the name of the component's own file as the component itself, unless the file
+ * imports that name. So a page `user-card.vue` that shows `<UserCard>` with no import renders itself
+ * without end. The rule reports such a tag. A component that renders itself on purpose, such as a row
+ * of a tree, says so with its name, as in `defineOptions({ name: 'TreeRow' })`.
+ *
+ * Oxlint gives a rule no component whose script is missing or empty. The rule checks the templates of
+ * those components when it reads the `nuxt.config.ts` of their app, and reports them there. It never
+ * checks one outside a Nuxt app.
  *
  * @example
  * Fails:
@@ -147,6 +172,10 @@ export const noMissingImports = defineRule({
       },
     ],
     messages: {
+      ownName:
+        "The template uses {{name}} (line {{line}}), the name of this file, so the component renders itself. Import the component that you mean. A component that renders itself on purpose says so with defineOptions({ name: '{{name}}' }).",
+      missingInBare:
+        '{{file}} has no script, and its template uses {{name}} (line {{line}}). Give the file a script that imports {{name}} by name.',
       ownGlobal:
         "This file uses {{name}}, which looks like a global of a worker or a build. Add it to the option of this rule in the project's lint settings.",
       missing: 'This file uses {{name}} and does not import it. Import it by name.',
@@ -165,6 +194,9 @@ export const noMissingImports = defineRule({
           checkComponent(context, added);
         } else if (CHECKED_FILES.test(filename)) {
           checkScript(context, new Set([...GLOBAL_NAMES, ...added]));
+          if (basename(filename) === NUXT_CONFIG) {
+            checkBareComponents(context, added);
+          }
         }
       },
     };

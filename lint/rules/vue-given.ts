@@ -18,6 +18,8 @@ export interface Given {
   otherNames: boolean;
   /** Whether the options of the plain script may give components that `bindings` lacks. */
   otherComponents: boolean;
+  /** The name that the component gives itself, by which its template can render it again. */
+  ownName?: string;
 }
 
 /** What Vue's compiler calls a name that only `defineProps` or `defineModel` gives. */
@@ -59,6 +61,28 @@ function optionName(option: Options['properties'][number]): string | undefined {
   return key.type === 'StringLiteral' ? key.value : undefined;
 }
 
+/** The options in the `defineOptions` call of a `<script setup>` block. */
+function definedOptions(statements: Statements): Options | undefined {
+  for (const node of statements) {
+    if (node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression') {
+      const { callee, arguments: given } = node.expression;
+      const isMacro = callee.type === 'Identifier' && callee.name === 'defineOptions';
+      if (isMacro && given[0]?.type === 'ObjectExpression') {
+        return given[0];
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The name in a component's options, when it is a text. */
+function nameIn(options: Options | undefined): string | undefined {
+  const option = options?.properties.find((property) => optionName(property) === 'name');
+  return option?.type === 'ObjectProperty' && option.value.type === 'StringLiteral'
+    ? option.value.value
+    : undefined;
+}
+
 /**
  * The names of the options that a plain script exports as its default, or nothing when the script
  * does not hold them all. The options may stand in a call, as in `defineComponent({ … })`.
@@ -84,7 +108,7 @@ function optionNames(statements: Statements): string[] | undefined {
  * prop declared as `foo-bar` is `fooBar`.
  */
 export function givenBy(descriptor: SFCDescriptor): Given {
-  const { bindings, scriptAst } = compileScript(descriptor, { id: SCOPE_ID });
+  const { bindings, scriptAst, scriptSetupAst } = compileScript(descriptor, { id: SCOPE_ID });
   const found: Bindings = bindings!;
   const options = optionNames(scriptAst ?? []);
   return {
@@ -94,6 +118,7 @@ export function givenBy(descriptor: SFCDescriptor): Given {
         kind,
       ]),
     ),
+    ownName: nameIn(definedOptions(scriptSetupAst!)),
     otherNames: options?.some((name) => NAME_OPTIONS.has(name)) ?? true,
     otherComponents: options?.some((name) => COMPONENT_OPTIONS.has(name)) ?? true,
   };

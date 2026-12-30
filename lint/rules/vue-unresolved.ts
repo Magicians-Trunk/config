@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { compileTemplate, walkIdentifiers } from 'vue/compiler-sfc';
 import type { SFCDescriptor } from 'vue/compiler-sfc';
 import { isGuarded } from './guarded-name.ts';
@@ -10,6 +11,8 @@ import type { TemplateElement, TemplateRoot } from './vue-template.ts';
 const FROM_INSTANCE = '_ctx.';
 /** What starts each name that Vue puts on a component itself, such as `$emit` and `$t`. */
 const VUE_OWN = '$';
+/** What Vue's compiler puts after a tag that has the name of the component's own file. */
+const SELF = /__self$/u;
 
 /** The tag of Vue's dynamic component. */
 const DYNAMIC = 'component';
@@ -20,6 +23,8 @@ export interface TemplateName {
   line: number;
   /** Whether the name is a component's, from a tag. */
   component: boolean;
+  /** Whether it is the name of the component's own file, so Vue renders the component in itself. */
+  self: boolean;
 }
 
 /** An expression of a template, such as what `{{ }}` holds. */
@@ -135,14 +140,20 @@ export function unresolvedInTemplate(
   }
   const compile = templateCompiler(filename, bindings);
   const tree = compile(template.content, template.ast);
-  const unresolved = new Set(tree.components);
+  const unresolved = new Set(tree.components.map((tag) => tag.replace(SELF, '')));
+  const ownName = componentName(basename(filename, '.vue'));
   const names = new Map<string, TemplateName>();
   const nodes = namedNodes(tree).toSorted((a, b) => a.loc.start.offset - b.loc.start.offset);
   for (const node of nodes) {
     const component = 'tag' in node;
     const name = component ? unresolvedComponent(node, unresolved, compile) : unresolvedName(node);
     if (name !== undefined && !names.has(name)) {
-      names.set(name, { name, line: node.loc.start.line, component });
+      names.set(name, {
+        name,
+        line: node.loc.start.line,
+        component,
+        self: component && name === ownName,
+      });
     }
   }
   return [...names.values()];
