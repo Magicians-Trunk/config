@@ -1,9 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { afterAll } from 'vite-plus/test';
 import { testRule } from './rule-tester.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'no-missing-imports-'));
+afterAll(() => rmSync(folder, { recursive: true }));
 /** The line of a component's template that holds its content, when its script is one line. */
 const TEMPLATE_LINE = 6;
 let files = 0;
