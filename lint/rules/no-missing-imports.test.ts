@@ -1,9 +1,11 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { afterAll } from 'vite-plus/test';
 import { testRule } from './rule-tester.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'no-missing-imports-'));
+afterAll(() => rmSync(folder, { recursive: true }));
 /** The line of a component's template that holds its content, when its script is one line. */
 const TEMPLATE_LINE = 6;
 let files = 0;
@@ -29,6 +31,37 @@ function plainComponent(code: string, template: string) {
   );
   return { filename, code: `${code}\n` };
 }
+
+/** A component in a file of the name given, whose template is one line. */
+function named(name: string, code: string, template: string) {
+  const file = join(folder, name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `<script setup lang="ts">\n${code}\n</script>\n\n<template>\n${template}\n</template>\n`,
+  );
+  return { filename: file, code: `${code}\n` };
+}
+
+/** The config of a Nuxt app on disk that holds `components`, each at its path in the app. */
+function nuxtApp(components: Record<string, string>) {
+  files += 1;
+  const app = join(folder, `app${files}`);
+  for (const [path, text] of Object.entries(components)) {
+    mkdirSync(dirname(join(app, path)), { recursive: true });
+    writeFileSync(join(app, path), text);
+  }
+  return { filename: join(app, 'nuxt.config.ts'), code: 'export default {};' };
+}
+
+/** A component with no script. */
+const noScript = '<template>\n  <UserCard>{{ size }}</UserCard>\n</template>\n';
+/** The findings of `noScript` in the file given, at the line of its card. */
+const inBare = (file: string, line = 2) =>
+  ['UserCard', 'size'].map((name) => ({
+    messageId: 'missingInBare',
+    data: { file, name, line: String(line) },
+  }));
 
 /** A plain script that stands before a `<script setup>` block, and holds `code`. */
 const plainScript = (code: string) => `<script lang="ts">\n${code}\n</script>\n`;
@@ -70,16 +103,33 @@ testRule('no-missing-imports', {
       'const shown = true;',
       '<Transition><KeepAlive><svg v-if="shown"><path /></svg></KeepAlive></Transition><math><mi /></math><component :is="\'p\'"><slot /></component>',
     ),
-    // A component may use itself, by the name of its file.
-    (() => {
-      const code = 'const depth = 1;';
-      const self = join(folder, 'TreeNode.vue');
-      writeFileSync(
-        self,
-        `<script setup lang="ts">\n${code}\n</script>\n<template><TreeNode v-if="depth" /></template>\n`,
-      );
-      return { filename: self, code };
-    })(),
+    // A component renders itself on purpose when it gives its own name.
+    named('TreeNode.vue', "defineOptions({ name: 'TreeNode' });", '<TreeNode /><tree-node />'),
+    named(
+      'tree-row.vue',
+      "defineProps(['row']);\ndefineOptions({ 'name': 'TreeRow' });",
+      '<TreeRow />',
+    ),
+    // A page may have the name of the component that it imports and shows.
+    named('user-card.vue', "import UserCard from '../UserCard.vue';", '<UserCard />'),
+    {
+      ...named('global-card.vue', 'later;', '<GlobalCard />'),
+      code: '',
+      options: [['GlobalCard']],
+    },
+    // An app whose components with no script use nothing, and what is no part of the app.
+    nuxtApp({
+      'pages/index.vue': '<template><div /></template>',
+      'pages/user.vue': `<script setup lang="ts">const a = 1;</script>\n${noScript}`,
+      'pages/note.md': noScript,
+      'node_modules/other/card.vue': noScript,
+      '.output/card.vue': noScript,
+      'site/nuxt.config.ts': '',
+      'site/card.vue': noScript,
+    }),
+    { ...nuxtApp({ 'card.vue': noScript }), options: [['UserCard', 'size']] },
+    // Only the config of a Nuxt app stands for its components.
+    { ...nuxtApp({ 'card.vue': noScript }), filename: join(folder, 'vite.config.ts') },
     // The setup block uses what the plain script beside it declares and imports.
     component(
       'const size = computed(() => FIRST);',
@@ -176,6 +226,35 @@ testRule('no-missing-imports', {
     })(),
   ],
   invalid: [
+    // Vue takes a tag of the file's own name, in either case, as the component itself.
+    ...['<RecoveryKit />', '<recovery-kit />', '<component is="RecoveryKit" />'].map(
+      (template, one) => ({
+        ...named(`${one}/recovery-kit.vue`, `const one = ${one};`, template),
+        errors: [
+          { messageId: 'ownName', data: { name: 'RecoveryKit', line: String(TEMPLATE_LINE) } },
+        ],
+      }),
+    ),
+    // Other options, and a name that is another component's or no text, say nothing of the tag.
+    ...['{ inheritAttrs: false }', "{ name: 'AppCard' }", '{ name: 1 }', '{ ...shared }', ''].map(
+      (given, at) => ({
+        ...named(
+          `own${at}/tree-row.vue`,
+          `import { shared } from './shared.ts';\ndefineOptions(${given});`,
+          '<TreeRow />',
+        ),
+        errors: [
+          { messageId: 'ownName', data: { name: 'TreeRow', line: String(TEMPLATE_LINE + 1) } },
+        ],
+      }),
+    ),
+    {
+      ...nuxtApp({
+        'pages/user-card.vue': noScript,
+        'pages/empty.vue': `<script setup lang="ts">\n</script>${noScript}`,
+      }),
+      errors: [...inBare('pages/empty.vue', 3), ...inBare('pages/user-card.vue')],
+    },
     {
       filename,
       code: 'const route = useRoute();\nwatch(() => route.path, () => useCount());\nwatch(route, route);',

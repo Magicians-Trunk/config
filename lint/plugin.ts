@@ -10,6 +10,7 @@ import { noInlineReasons } from './rules/no-inline-reasons.ts';
 import { noMagicNumbers } from './rules/no-magic-numbers.ts';
 import { noMissingImports } from './rules/no-missing-imports.ts';
 import { noRaisedTimeouts } from './rules/no-raised-timeouts.ts';
+import { noOwnControls } from './rules/no-own-controls.ts';
 import { noProductComparisons } from './rules/no-product-comparisons.ts';
 import { noSelfContainerQueries } from './rules/no-self-container-queries.ts';
 import { sharedThroughAlias } from './rules/shared-through-alias.ts';
@@ -30,6 +31,7 @@ export default definePlugin({
     'no-magic-numbers': noMagicNumbers,
     'no-missing-imports': noMissingImports,
     'no-raised-timeouts': noRaisedTimeouts,
+    'no-own-controls': noOwnControls,
     'no-product-comparisons': noProductComparisons,
     'no-self-container-queries': noSelfContainerQueries,
     'shared-through-alias': sharedThroughAlias,

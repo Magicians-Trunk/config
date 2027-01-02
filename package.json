@@ -1,6 +1,6 @@
 {
   "name": "@magicians/config",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Magicians-Trunk/config.git"
@@ -40,6 +40,14 @@
       "types": "./dist/vitest/vitest.d.ts",
       "default": "./dist/vitest/vitest.js"
     },
+    "./vitest/live-check": {
+      "types": "./dist/vitest/live-checks/live-check.d.ts",
+      "default": "./dist/vitest/live-checks/live-check.js"
+    },
+    "./vitest/live-checks": {
+      "types": "./dist/vitest/live-checks/live-checks.d.ts",
+      "default": "./dist/vitest/live-checks/live-checks.js"
+    },
     "./vitest/repository-git": {
       "types": "./dist/vitest/repository-git/repository-git.d.ts",
       "default": "./dist/vitest/repository-git/repository-git.js"
@@ -55,6 +63,10 @@
     "./release": {
       "types": "./dist/release/release.d.ts",
       "default": "./dist/release/release.js"
+    },
+    "./writing": {
+      "types": "./dist/writing/writing.d.ts",
+      "default": "./dist/writing/writing.js"
     },
     "./python/ruff.toml": "./python/ruff.toml",
     "./python/pyrightconfig.json": "./python/pyrightconfig.json",
@@ -98,6 +110,14 @@
         "types": "./dist/vitest/vitest.d.ts",
         "default": "./dist/vitest/vitest.js"
       },
+      "./vitest/live-check": {
+        "types": "./dist/vitest/live-checks/live-check.d.ts",
+        "default": "./dist/vitest/live-checks/live-check.js"
+      },
+      "./vitest/live-checks": {
+        "types": "./dist/vitest/live-checks/live-checks.d.ts",
+        "default": "./dist/vitest/live-checks/live-checks.js"
+      },
       "./vitest/repository-git": {
         "types": "./dist/vitest/repository-git/repository-git.d.ts",
         "default": "./dist/vitest/repository-git/repository-git.js"
@@ -114,6 +134,10 @@
         "types": "./dist/release/release.d.ts",
         "default": "./dist/release/release.js"
       },
+      "./writing": {
+        "types": "./dist/writing/writing.d.ts",
+        "default": "./dist/writing/writing.js"
+      },
       "./python/ruff.toml": "./python/ruff.toml",
       "./python/pyrightconfig.json": "./python/pyrightconfig.json",
       "./package.json": "./package.json"
@@ -125,17 +149,22 @@
     "prepack": "vp run build",
     "slop:check": "aislop ci",
     "knip": "knip --tsConfig tsconfig.build.json",
-    "live:check": "vp test run --config vitest.live.config.ts"
+    "live:check": "vp test run --config vitest.live.config.ts",
+    "writing:check": "node writing/writing-check-main.ts"
   },
   "dependencies": {
+    "@textlint-rule/textlint-rule-pattern": "^2.0.3",
+    "@textlint/kernel": "^16.2.2",
+    "@textlint/textlint-plugin-markdown": "^16.2.2",
     "globals": "^17.0.0",
+    "textlint-rule-en-max-word-count": "^2.0.1",
     "vue": "^3.5.47"
   },
   "peerDependencies": {
     "@nuxt/test-utils": "^4.5.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
-    "vite-plus": "^1.11.0"
+    "vite-plus": "^1.12.0"
   },
   "peerDependenciesMeta": {
     "@nuxt/test-utils": {
@@ -156,8 +185,8 @@
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",
     "typescript": "6.0.3",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
-    "vite-plus": "1.11.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
   }

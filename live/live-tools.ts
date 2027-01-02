@@ -2,12 +2,12 @@
  * What the live checks of this package share: a folder of samples, and a run of a real tool on it.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { lintWithPlugins } from '../lint/lint.ts';
+import { checkFolder, ENDS_IN_TIME } from '../vitest/live-checks/live-check.ts';
 
 /** This package's folder, which holds its `magicians` plugin and the shared tsconfig. */
 const PACKAGE = join(import.meta.dirname, '..');
@@ -24,11 +24,12 @@ export interface OxlintDiagnostic {
 }
 
 /**
- * A new folder in TMPDIR, named from `prefix`, that holds the files given, each at its path. It has
+ * A new folder in TMPDIR, named from `prefix`, that holds the files given, each at its path, and
+ * goes after the checks. It has
  * a `package.json` of its own, since `vp` stops in a folder with none in it or above it.
  */
 export function folderOf(prefix: string, files: Record<string, string>): string {
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  const folder = checkFolder(prefix);
   writeFileSync(join(folder, 'package.json'), '{}');
   for (const [name, code] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
@@ -48,7 +49,7 @@ function pathOf(specifier: string): string {
  * said.
  */
 export function run(command: string, args: string[], cwd: string, env = process.env): string {
-  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8' });
+  const result = spawnSync(command, args, { ...ENDS_IN_TIME, cwd, env, encoding: 'utf8' });
   if (result.error !== undefined) {
     throw result.error;
   }

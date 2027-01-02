@@ -1,0 +1,46 @@
+{
+  "sentence": { "id": "sentence-length", "maxWords": 25 },
+  "patterns": {
+    "banned-phrase": [
+      {
+        "pattern": "/\\b(?:worth (?:flagging|noting|mentioning)|one more thing|one small leftover|just so you know)\\b/i",
+        "message": "Say what breaks, and where, with no phrase that announces it."
+      },
+      {
+        "pattern": "/\\b(?:should work|should be good|looks good)\\b/i",
+        "message": "Say what ran, and what it showed."
+      },
+      {
+        "pattern": "/\\b(?:just|simply|basically|actually|I think|it seems)\\b/i",
+        "message": "Cut the filler."
+      }
+    ],
+    "semicolon": [
+      {
+        "pattern": "/&#?\\w+;|;/",
+        "allows": ["/^&/"],
+        "message": "Split the sentence at the semicolon into two."
+      }
+    ],
+    "emoji": [
+      {
+        "pattern": "/\\p{Emoji_Presentation}|\\p{Emoji}\\uFE0F/",
+        "message": "Take the emoji out."
+      }
+    ],
+    "bare-issue-number": [
+      {
+        "pattern": "/\\([^()]*\\)|\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs|supersedes|replaced by|merge(?: pull request)?) #\\d+|#\\d+\\b/i",
+        "allows": ["/^[^#]/"],
+        "message": "Name the issue in plain words, with its number in brackets after the name."
+      }
+    ],
+    "bare-label": [
+      {
+        "pattern": "/\\([^()]*\\)|\\b[A-Z]\\d+\\b/",
+        "allows": ["/^\\(/", "/^H[1-6]$/", "/^S3$/"],
+        "message": "Name the thing in plain words, with its label in brackets after the name."
+      }
+    ]
+  }
+}

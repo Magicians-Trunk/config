@@ -3,8 +3,7 @@
  * live check breaks a rule that `lint` turns off there, and must get no finding. The same code
  * outside the globs must get a finding from each rule.
  */
-import { rmSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { folderOf, linted } from './live-tools.ts';
 
 /** Imports of a Nuxt app's own server, and of the `shared/` beside it by a relative path. */
@@ -50,19 +49,13 @@ function reportedRules(folder: string): Record<string, string[]> {
 }
 
 describe("lint's test and live-check exceptions", () => {
-  let folder: string | undefined;
   let rules: Record<string, string[]>;
   beforeAll(() => {
     const files = Object.fromEntries(
       Object.entries(SAMPLES).map(([name, { code }]) => [name, code]),
     );
-    folder = folderOf('test-exceptions-live-', files);
+    const folder = folderOf('test-exceptions-live-', files);
     rules = reportedRules(folder);
-  });
-  afterAll(() => {
-    if (folder !== undefined) {
-      rmSync(folder, { recursive: true });
-    }
   });
 
   it.each(Object.entries(SAMPLES))('%s', (file, sample) => {

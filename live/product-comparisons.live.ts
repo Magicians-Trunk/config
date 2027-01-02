@@ -6,9 +6,8 @@
  * later line of the block. It allows a run of line comments under it. `oxlint-disable` at the top allows
  * a whole file. `lint` turns the rule off in a test, which may quote a comparison.
  */
-import { rmSync } from 'node:fs';
 import type { AllowWarnDeny } from 'vite-plus/lint';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { folderOf, linted } from './live-tools.ts';
 
 /** The rule, as a project's lint config names it. */
@@ -96,19 +95,13 @@ function reportedLines(folder: string): Record<string, number[]> {
 }
 
 describe('Oxlint applies its disable comments to magicians/no-product-comparisons', () => {
-  let folder: string | undefined;
   let lines: Record<string, number[]>;
   beforeAll(() => {
     const files = Object.fromEntries(
       Object.entries(SAMPLES).map(([name, { code }]) => [name, code]),
     );
-    folder = folderOf('product-comparisons-live-', files);
+    const folder = folderOf('product-comparisons-live-', files);
     lines = reportedLines(folder);
-  });
-  afterAll(() => {
-    if (folder !== undefined) {
-      rmSync(folder, { recursive: true });
-    }
   });
 
   it.each(Object.entries(SAMPLES))('%s', (file, sample) => {

@@ -1,9 +1,11 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterAll } from 'vite-plus/test';
 import { testRule } from './rule-tester.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'titled-buttons-'));
+afterAll(() => rmSync(folder, { recursive: true }));
 const SCRIPT = "const shown = 'diff';";
 let files = 0;
 
