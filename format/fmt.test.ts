@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vite-plus/test';
 import { fmt } from './fmt.ts';
 
 describe('fmt', () => {
-  it('formats no Markdown, since the docs sync writes every Markdown page', () => {
-    expect(fmt.ignorePatterns).toContain('**/*.md');
+  it('formats every Markdown file', () => {
+    expect(fmt.ignorePatterns.filter((pattern) => /\.(?:md|mdx|markdown)\b/.test(pattern))).toEqual(
+      [],
+    );
   });
 
   it('formats nothing that a build or a test run writes', () => {

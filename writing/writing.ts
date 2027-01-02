@@ -1,10 +1,10 @@
 /**
  * The writing check: what a rule can measure in the text written about the code, such as a commit
- * message or the text of a pull request. textlint reads the text as Markdown, so the check leaves
- * out code. Its rules are data, in `rules.json`.
+ * message, the text of a pull request or a Markdown file. textlint reads the text as Markdown, so the
+ * check leaves out code. Its rules are data, in `rules.json`.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { TextlintKernel } from '@textlint/kernel';
 import type { TextlintKernelRule, TextlintMessage } from '@textlint/kernel';
@@ -21,7 +21,9 @@ const STDIN = 0;
 const EXIT = { clean: 0, found: 1, usage: 2 } as const;
 
 /** What the check prints for a command line that it does not take. */
-const USAGE = 'Give the text on stdin, or name a base: vp run writing:check --changes <base>';
+const USAGE = `Give the text on stdin, or name what to check:
+  vp run writing:check --changes <base>
+  vp run writing:check --markdown [--leave-out <path>]...`;
 
 /**
  * A project's own rules, by rule id. Each is a list of patterns, as `@textlint-rule/pattern` takes
@@ -30,7 +32,7 @@ const USAGE = 'Give the text on stdin, or name a base: vp run writing:check --ch
  */
 export type WritingRules = Record<string, Pattern[]>;
 
-/** A text to check, and the name of its place, such as `stdin` or `commit 1a2b3c4`. */
+/** A text to check, and its place, such as `stdin`, `commit 1a2b3c4` or `docs/page.md`. */
 interface Text {
   place: string;
   text: string;
@@ -86,11 +88,52 @@ function commitMessages(base: string): Text[] {
     .map(commitText);
 }
 
+/**
+ * Each Markdown file in the current folder and below it that git tracks, or that is new and not
+ * ignored. It leaves out the files and folders of `leftOut`, and a file that is deleted and still in
+ * the index.
+ */
+function markdownFiles(leftOut: readonly string[]): Text[] {
+  const names = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--deduplicate',
+      '--',
+      ':(glob)**/*.md',
+      ...leftOut.map((path) => `:(exclude,literal)${path}`),
+    ],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  return names
+    .split('\0')
+    .filter((name) => name !== '' && existsSync(name))
+    .map((place) => ({ place, text: readFileSync(place, 'utf8') }));
+}
+
 /** What `args` asks to check. It throws for another argument, a base git has not, or no text. */
 function textsOf(args: readonly string[]): Text[] {
-  const { values } = parseArgs({ args: [...args], options: { changes: { type: 'string' } } });
-  if (values.changes !== undefined) {
-    return commitMessages(values.changes);
+  const { values } = parseArgs({
+    args: [...args],
+    options: {
+      changes: { type: 'string' },
+      markdown: { type: 'boolean', default: false },
+      'leave-out': { type: 'string', multiple: true, default: [] },
+    },
+  });
+  const { changes, markdown: files, 'leave-out': leftOut } = values;
+  if (leftOut.length > 0 && !files) {
+    throw new Error('--leave-out goes with --markdown.');
+  }
+  if (changes !== undefined || files) {
+    return [
+      ...(changes === undefined ? [] : commitMessages(changes)),
+      ...(files ? markdownFiles(leftOut) : []),
+    ];
   }
   if (process.stdin.isTTY) {
     throw new Error('There is no text to check.');
@@ -100,8 +143,10 @@ function textsOf(args: readonly string[]): Text[] {
 
 /**
  * Runs a project's `writing:check` script. It checks the text on stdin, or with `--changes <base>`
- * the message of each commit since the base. It prints each finding on a line of its own: its
- * place, line and column, its message, and its rule id.
+ * the message of each commit since the base. With `--markdown` it checks each Markdown file of the
+ * current folder that git does not ignore. Each `--leave-out <path>` leaves out a file or a folder,
+ * such as a generated page. It prints each finding on a line of its own: its place, line and column,
+ * its message, and its rule id.
  *
  * @param args - The script's arguments.
  * @param projectRules - The project's own rules, on top of the check's own.

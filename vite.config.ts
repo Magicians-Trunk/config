@@ -13,7 +13,8 @@ export default defineConfig({
       ...checkTasks(import.meta.dirname, {
         typecheck: `node check-tasks/every-command-main.ts 'tsc -p .' 'tsc -p vitest/media-query'`,
         test: {},
-        lint: 'vp lint',
+        // DEVELOPING-IN-PRIVATE.md comes from The Trunk, which writes over a change made here.
+        lint: 'node writing/writing-check-main.ts --markdown --leave-out DEVELOPING-IN-PRIVATE.md && vp lint',
       }),
       build: buildFromEmptyDist(
         'tsc -p tsconfig.build.json && tsc -p vitest/media-query/tsconfig.build.json',

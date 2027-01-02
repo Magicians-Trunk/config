@@ -83,7 +83,13 @@ Your project's `tsconfig.json` extends `@magicians/config/typescript/tsconfig.js
 
 ### Oxfmt settings
 
-`vp fmt` uses the Oxfmt settings. Spread [`@magicians/config/format`](https://magicianstrunk.org/config/reference/api/format/fmt/variables/fmt) into `vite.config.ts`.
+`vp fmt` uses the Oxfmt settings. Spread [`@magicians/config/format`](https://magicianstrunk.org/config/reference/api/format/fmt/variables/fmt) into `vite.config.ts`. The settings cover Markdown files too.
+
+A package names the files that another tool writes, such as generated pages, in `ignorePatterns`:
+
+```
+fmt: { ...fmt, ignorePatterns: [...fmt.ignorePatterns, 'docs/reference/'] },
+```
 
 ### Vitest
 
@@ -147,12 +153,19 @@ The release goes in `<folder>/<version>-<short sha>`. A checkout with changes th
 
 ### Check the writing about the code
 
-[`runWritingCheck`](https://magicianstrunk.org/config/reference/api/writing/writing/functions/runWritingCheck), from `@magicians/config/writing`, checks the text written about the code, such as a commit message or the text of a pull request. textlint reads the text as Markdown, and the check leaves out code.
+[`runWritingCheck`](https://magicianstrunk.org/config/reference/api/writing/writing/functions/runWritingCheck), from `@magicians/config/writing`, checks the text written about the code, such as a commit message, the text of a pull request or a Markdown file. textlint reads the text as Markdown, and the check leaves out code.
 
 1. Write a script that sets `process.exitCode` to what `runWritingCheck` returns for the script's arguments.
 2. Name the script `writing:check` in the project's `package.json`.
 3. To check a text, give it on stdin: `vp run writing:check < message.md`
 4. To check the commit messages since a base, name the base: `vp run writing:check --changes origin/main`
+5. To check the project's Markdown files, run: `vp run writing:check --markdown`
+
+Oxlint reads no Markdown, so this check lints it. `--markdown` checks each Markdown file in the current folder and below it that git does not ignore. To lint Markdown with the code, put the script before `vp lint` in the project's `lint` task. Each `--leave-out <path>` leaves out a file or a folder, such as a generated page:
+
+```
+lint: 'node writing-check.ts --markdown --leave-out docs/reference && vp lint',
+```
 
 The script, with one rule of the project's own on top of the check's rules:
 
@@ -167,11 +180,11 @@ process.exitCode = await runWritingCheck(process.argv.slice(2), {
 The check finds:
 
 * `sentence-length` - a sentence of more than 25 words.
-* `banned-phrase` - a phrase that announces, guesses or fills, such as "worth flagging", "should work" or "basically".
+* `banned-phrase` - a phrase that announces, guesses or fills, such as `worth flagging`, `should work` or `basically`.
 * `semicolon` - a semicolon.
 * `emoji` - an emoji.
 * `bare-issue-number` - an issue number that is not in brackets. A number after a word that GitHub reads, such as `Fixes #N`, passes.
-* `bare-label` - a label of one capital letter and a number, such as P2, that is not in brackets. The names H1 to H6 and S3 pass.
+* `bare-label` - a label of one capital letter and a number, such as `P2`, that is not in brackets. The names H1 to H6 and S3 pass.
 
 Each finding is one line, with its place, its message and its rule id. The exit code is 0 with no finding, 1 with a finding, and 2 when the check has no text to read. The phrases and the patterns are data, in `writing/rules.json`.
 
@@ -188,7 +201,7 @@ The rules fall into these buckets:
 * Interface - keep each control's reason and name in its tooltip, and each container query on the box around it. They are [`titled-buttons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#titled-buttons), [`no-inline-reasons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-inline-reasons) and [`no-self-container-queries`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-self-container-queries). A project names its own tooltip components in the setting of `titled-buttons`, as in `['error', ['AppTooltip']]`. It names its own helpers that make a menu item unavailable in the setting of `no-inline-reasons`, as in `['error', ['itemUnavailable']]`. One more rule, [`no-own-controls`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-own-controls), keeps an app's components from drawing a control by themselves. It reports a native button, field or fold, a class that draws the focus, and a style block. The settings leave it off, and a project turns it on for the folders of its apps, as in `{ files: ['app/**/*.vue'], rules: { 'magicians/no-own-controls': 'error' } }`.
 * Tests - keep each test within Vitest's default timeout. The rule is [`no-raised-timeouts`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-raised-timeouts).
 * Writing - keep comments to what the code does, and keep text from defining the code by another product. They are [`no-attributions`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-attributions) and [`no-product-comparisons`](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#no-product-comparisons). `no-attributions` reports a comment or TSDoc block that credits a decision to a person or a day. The settings turn it on, and leave `no-product-comparisons` off. A project turns `no-product-comparisons` on in its `vite.config.ts`, and names the brands that it checks for.
-* Oxlint's own rules - catch code that is wrong or suspect, and hold the TypeScript idioms that Oxlint can check, such as braces, type imports and no barrel files. The settings turn on Oxlint's correctness and suspicious categories, and set some rules of their own. The rules page lists [each one](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#oxlints-rules).
+* Oxlint's own rules - catch code that is wrong or suspect. They also hold the TypeScript idioms that Oxlint can check, such as braces, type imports and no barrel files. The settings turn on Oxlint's correctness and suspicious categories, and set some rules of their own. The rules page lists [each one](https://magicianstrunk.org/config/reference/api/documents/Lint-rules#oxlints-rules).
 
 ## Develop @magicians/config
 
@@ -206,7 +219,7 @@ To make the reference in the package, run `vp run docs:reference`. It writes the
 
 ### Catalog Check
 
-The catalog check fails when the packages of one family in the catalog of `pnpm-workspace.yaml` pin more than one version, such as `vitest` and `@vitest/coverage-v8`, or `memfs` and its `@jsonjoy.com/fs-*` packages. A version with `=` before it counts as that version. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. It checks the repository in the current folder, which needs a catalog and an installed Vite+. To run it, run this command from that repository's root:
+The catalog check reads the catalog of `pnpm-workspace.yaml`. It fails when the packages of one family pin more than one version. Such families are `vitest` and `@vitest/coverage-v8`, and `memfs` and its `@jsonjoy.com/fs-*` packages. A version with `=` before it counts as that version. It also fails when the catalog pins a package of Vite+ at another version than Vite+ does, its `vite` alias too. It checks the repository in the current folder, which needs a catalog and an installed Vite+. To run it, run this command from that repository's root:
 
 ```
 node PATH_TO_CONFIG/catalog/catalog-families-main.ts
