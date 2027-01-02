@@ -94,6 +94,7 @@ Your project's `tsconfig.json` extends `@magicians/config/typescript/tsconfig.js
 * Git isolation, through [`@magicians/config/vitest/repository-git`](https://magicianstrunk.org/config/reference/api/vitest/repository-git/repository-git).
 * No code in a Node.js process of its own. A run of `node --eval` by a test fails.
 * Test setup for Nuxt and Vue.
+* `isolate: false` for each Nuxt test project, which [`nuxtTestProject`](https://magicianstrunk.org/config/reference/api/vitest/vitest/functions/nuxtTestProject) makes. The app loads once for each Vitest worker, not once for each test file. The test files of one worker share its modules and its window, so each file puts back what it changes, such as a stub or a mounted component. A module that loads while a file mocks one of its imports keeps the mock in the next file.
 * No source map error for an installed package that ships no map, through [`unshippedSourceMaps`](https://magicianstrunk.org/config/reference/api/vitest/vitest/variables/unshippedSourceMaps).
 
 A test that stubs `matchMedia` gives a whole MediaQueryList, from [`mediaQueryList`](https://magicianstrunk.org/config/reference/api/vitest/media-query/media-query/functions/mediaQueryList) in `@magicians/config/vitest/media-query`. Code that watches the query, such as Nuxt's color mode, then finds each method it calls.
