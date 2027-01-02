@@ -1,15 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { runWritingCheck } from './writing.ts';
 
-/** What the faked stdin and git give, as each test sets it. */
-const given = vi.hoisted(() => ({ stdin: '', log: '', gitArgs: [] as readonly string[] }));
+/**
+ * What the faked stdin and git give, as each test sets it. `files` holds the text of each Markdown
+ * file by name, and `deleted` the names that git still lists after their files went.
+ */
+const given = vi.hoisted(() => ({
+  stdin: '',
+  log: '',
+  gitArgs: [] as readonly string[],
+  files: {} as Record<string, string>,
+  deleted: [] as string[],
+}));
 
-// Only the check's read of stdin is faked, by its file descriptor. Any other read reaches the disk.
+// The check's reads of stdin, by its file descriptor, and of the Markdown files are faked. Any other
+// read reaches the disk.
 vi.mock('node:fs', async (real) => {
   const fs = await real<typeof import('node:fs')>();
   const readFileSync = (...args: Parameters<typeof fs.readFileSync>) =>
-    args[0] === 0 ? given.stdin : fs.readFileSync(...args);
-  return { ...fs, readFileSync, default: { ...fs, readFileSync } };
+    args[0] === 0 ? given.stdin : (given.files[String(args[0])] ?? fs.readFileSync(...args));
+  const faked = { readFileSync, existsSync: (path: string) => path in given.files };
+  return { ...fs, ...faked, default: { ...fs, ...faked } };
 });
 vi.mock('node:child_process', () => ({
   execFileSync: (_command: string, args: readonly string[]) => {
@@ -17,7 +28,9 @@ vi.mock('node:child_process', () => ({
     if (args.includes('gone..HEAD')) {
       throw new Error('fatal: bad revision');
     }
-    return given.log;
+    return args[0] === 'ls-files'
+      ? [...Object.keys(given.files), ...given.deleted].map((name) => `${name}\0`).join('')
+      : given.log;
   },
 }));
 
@@ -32,6 +45,8 @@ let err = '';
 beforeEach(() => {
   out = '';
   err = '';
+  given.files = {};
+  given.deleted = [];
   process.stdin.isTTY = false;
   vi.spyOn(process.stdout, 'write').mockImplementation((text) => {
     out += String(text);
@@ -177,5 +192,52 @@ describe('runWritingCheck --changes', () => {
   it('stops with 2, and what git says, when git has no such base', async () => {
     expect(await runWritingCheck(['--changes', 'gone'])).toBe(2);
     expect(err).toContain('bad revision');
+  });
+});
+
+describe('runWritingCheck --markdown', () => {
+  it('checks each Markdown file, and names the file of a finding', async () => {
+    given.files = { 'README.md': 'It reads a file.\n', 'docs/a page.md': 'It reads; it writes.\n' };
+
+    expect(await runWritingCheck(['--markdown'])).toBe(1);
+    expect(out).toBe(
+      'docs/a page.md:1:9  Split the sentence at the semicolon into two.  semicolon\n',
+    );
+  });
+
+  it('asks git for the files that it tracks and the new ones, and for none that it ignores', async () => {
+    await runWritingCheck(['--markdown']);
+
+    expect(given.gitArgs).toEqual(
+      expect.arrayContaining(['--cached', '--others', '--exclude-standard', ':(glob)**/*.md']),
+    );
+  });
+
+  it('has git leave out each file or folder that it names, read as a plain path', async () => {
+    await runWritingCheck(['--markdown', '--leave-out', 'README.md', '--leave-out', 'docs/[a]']);
+
+    expect(given.gitArgs.slice(-2)).toEqual([
+      ':(exclude,literal)README.md',
+      ':(exclude,literal)docs/[a]',
+    ]);
+  });
+
+  it('passes a file that is deleted and still in the index', async () => {
+    given.deleted = ['gone.md'];
+
+    expect(await runWritingCheck(['--markdown'])).toBe(0);
+  });
+
+  it('checks the commit messages too when it has a base', async () => {
+    given.files = { 'README.md': 'It reads; it writes.\n' };
+    given.log = commit('ddd4444', 'watcher: it stops; it starts\n');
+
+    expect(await runWritingCheck(['--markdown', '--changes', 'main'])).toBe(1);
+    expect(out).toMatch(/^commit ddd4444:.*\nREADME\.md:.*\n$/);
+  });
+
+  it('stops with 2 when it has a file to leave out and no Markdown to check', async () => {
+    expect(await runWritingCheck(['--leave-out', 'README.md'])).toBe(2);
+    expect(err).toContain('--leave-out goes with --markdown.');
   });
 });

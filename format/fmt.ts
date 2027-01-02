@@ -9,8 +9,6 @@ export const fmt = {
   ignorePatterns: [
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
-    // Ignores every Markdown file.
-    '**/*.md',
     '**/dist/**',
     '**/coverage/**',
     '**/.nuxt/**',
